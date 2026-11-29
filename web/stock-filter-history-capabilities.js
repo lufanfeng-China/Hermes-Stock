@@ -8,11 +8,15 @@
   var groups = {
     historical: [
       'as_of_date', 'preset',
+      'financial_model_code', 'annual_period', 'quarterly_period',
       'price_min', 'price_max', 'return_1d_min', 'return_1d_max',
       'volume_ratio_5_min', 'volume_ratio_5_max',
+      'up_down_volume_ratio_20_min', 'up_down_volume_ratio_20_max',
+      'up_down_volume_ratio_50_min', 'up_down_volume_ratio_50_max',
       'ma5_distance_pct_min', 'ma5_distance_pct_max',
       'ma10_distance_pct_min', 'ma10_distance_pct_max',
       'ma20_distance_pct_min', 'ma20_distance_pct_max',
+      'price_percentile_3y_min', 'price_percentile_3y_max',
       'price_percentile_5y_min', 'price_percentile_5y_max',
       'turnover_percentile_1y_min', 'turnover_percentile_1y_max',
       'pe_ttm_min', 'pe_ttm_max', 'pe_percentile_5y_min', 'pe_percentile_5y_max',
@@ -38,6 +42,7 @@
     partial: ['stock_scope'],
     latest_only: [
       'industry_l2_codes', 'industry_temperature_levels', 'concept_codes', 'concept_temperature_levels',
+      'turnover_percentile_1y_cross_n', 'turnover_percentile_1y_first_m',
       'rps_20_min', 'rps_20_max', 'rps_50_min', 'rps_50_max',
       'rps_120_min', 'rps_120_max', 'rps_250_min', 'rps_250_max',
       'rps_total_min', 'rps_total_max',

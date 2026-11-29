@@ -1,5 +1,7 @@
 import importlib.util
 from pathlib import Path
+import subprocess
+import sys
 from unittest import mock
 
 import pandas as pd
@@ -13,6 +15,27 @@ SPEC = importlib.util.spec_from_file_location(
 update = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader is not None
 SPEC.loader.exec_module(update)
+
+
+def test_direct_script_context_can_import_financial_ts_builder(tmp_path: Path):
+    """The pipeline launches the file by path, so the project package must remain importable."""
+    script = ROOT / "scripts" / "update_financial_ts.py"
+    probe = (
+        "import runpy; "
+        f"runpy.run_path({str(script)!r}, run_name='update_financial_ts_probe'); "
+        "from scripts.financial_ts_builder import load_cw_zip; "
+        "assert callable(load_cw_zip)"
+    )
+
+    result = subprocess.run(
+        [sys.executable, "-c", probe],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
 
 
 def test_same_named_source_package_is_changed_when_sha256_changes(tmp_path: Path):
@@ -246,6 +269,67 @@ def test_period_refresh_rejects_noncanonical_stock_codes(tmp_path: Path, monkeyp
         assert "stock codes" in str(exc)
     else:
         raise AssertionError("invalid stock code must be rejected")
+
+
+def test_recording_same_package_keeps_preservation_audit_fields(tmp_path: Path):
+    package = tmp_path / "gpcw20260930.zip"
+    package.write_bytes(b"same published package")
+    fingerprint = update.source_package_fingerprint(package)
+    meta = {
+        "source_packages": {
+            package.name: {
+                **fingerprint,
+                "period": "2026Q3",
+                "published": True,
+                "published_at": "2026-11-29T08:39:00+00:00",
+                "preserved_missing_codes": ["601059", "601198"],
+            }
+        }
+    }
+
+    update._record_package_fingerprints(meta, [package])
+
+    recorded = meta["source_packages"][package.name]
+    assert recorded["preserved_missing_codes"] == ["601059", "601198"]
+    assert recorded["published_at"] == "2026-11-29T08:39:00+00:00"
+
+
+def test_automatic_revision_refresh_propagates_explicit_preserve_codes(monkeypatch, tmp_path: Path):
+    package = tmp_path / "gpcw20260930.zip"
+    package.write_bytes(b"x" * 2048)
+    meta = {"stock_count": 1, "stocks": {}, "source_packages": {}}
+    refreshed = {
+        "period": "2026Q3",
+        "source_package": package.name,
+        "changed_symbols": [],
+    }
+    refresh = mock.Mock(return_value=refreshed)
+
+    monkeypatch.setattr(sys, "argv", [
+        "update_financial_ts.py",
+        "--preserve-missing-code", "601059",
+        "--preserve-missing-code", "601198",
+    ])
+    monkeypatch.setattr(update, "TDX_CW", tmp_path)
+    monkeypatch.setattr(update, "load_meta", lambda: meta)
+    monkeypatch.setattr(update, "source_packages_to_scan", lambda *_args: [package])
+    monkeypatch.setattr(update, "changed_source_packages", lambda *_args: [{"path": package, "period": "2026Q3"}])
+    monkeypatch.setattr(update, "refresh_period_from_package", refresh)
+    monkeypatch.setattr(update, "detect_updates", lambda _meta: [])
+    monkeypatch.setattr(update, "_record_package_fingerprints", lambda *_args: None)
+    monkeypatch.setattr(update, "save_meta", lambda _meta: None)
+    monkeypatch.setattr(update, "rebuild_latest_snapshot_or_raise", lambda: None)
+    monkeypatch.setattr(update, "_manifest_updates_for_refresh", lambda *_args: [])
+    monkeypatch.setattr(update, "finalize_refresh_publication", lambda *_args: None)
+
+    update.main()
+
+    refresh.assert_called_once_with(
+        meta,
+        package,
+        allow_large_deletion=False,
+        preserve_missing_codes={"601059", "601198"},
+    )
 
 
 def test_rebuild_latest_snapshot_raises_when_publication_fails():

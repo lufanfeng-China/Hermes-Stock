@@ -17,7 +17,8 @@ import pandas as pd
 
 from app.stock_filter_history_progress import read_progress
 from app.stock_filter_market_snapshot import (BASIC_MARKET_FIELDS, LIMIT_UP_FIELDS,
-                                              PRICE_PERCENTILE_FIELDS, TREND_TEMPLATE_FIELDS)
+                                              PRICE_PERCENTILE_FIELDS, TREND_TEMPLATE_FIELDS,
+                                              UP_DOWN_VOLUME_RATIO_FIELDS)
 from app.stock_filter_scope import filter_rows_by_scope, stock_scope_index
 import math
 
@@ -27,7 +28,7 @@ HISTORICAL_FUNDAMENTALS = FINAL / "stock_filter_fundamental_history"
 PE_PERCENTILE_SNAPSHOT = FINAL / "stock_filter_pe_percentile_current.json"
 TURNOVER_PERCENTILE_SNAPSHOT = FINAL / "stock_filter_turnover_percentile_current.json"
 PAGE_SIZE = 50
-BASIC_MARKET_FILTERS = ("return_1d", "volume_ratio_5", "ma5_distance_pct",
+BASIC_MARKET_FILTERS = ("return_1d", "volume_ratio_5", "up_down_volume_ratio_20", "up_down_volume_ratio_50", "ma5_distance_pct",
                         "ma10_distance_pct", "ma20_distance_pct")
 HISTORICAL_LATEST_ONLY_PARAMS = frozenset({
     "industry_l2_codes", "industry_temperature_levels", "concept_codes", "concept_temperature_levels",
@@ -59,7 +60,7 @@ HISTORICAL_PARAM_LABELS = {
     "industry_l2_codes": "二级行业成员", "industry_temperature_levels": "行业温度",
     "concept_codes": "概念成员", "concept_temperature_levels": "概念温度",
 }
-SORT_FIELDS = {"eps_ratio_5y", "rps_total", "mrs_score", "excess_return_20_pp", "composite_total", "annual_total", "quarterly_total", "price", "total_market_cap", "free_float_market_cap", "pe_ttm", "pe_percentile_5y", "price_percentile_5y", "turnover_percentile_1y", "ps_ttm", "return_pct", "turnover_sum"}
+SORT_FIELDS = {"symbol", "eps_ratio_5y", "rps_total", "mrs_score", "excess_return_20_pp", "composite_total", "annual_total", "quarterly_total", "price", "total_market_cap", "free_float_market_cap", "pe_ttm", "pe_percentile_5y", "price_percentile_3y", "price_percentile_5y", "turnover_percentile_1y", "up_down_volume_ratio_20", "up_down_volume_ratio_50", "ps_ttm", "return_pct", "turnover_sum"}
 FINANCIAL_SCORE_SORTS = frozenset({"composite_total", "annual_total", "quarterly_total"})
 
 
@@ -365,6 +366,7 @@ def _universe() -> tuple[list[dict[str, Any]], str]:
             **{key: qfq.get(key) for key in PRICE_PERCENTILE_FIELDS},
             "return_1d": qfq.get("return_1d"), "return_5d": qfq.get("return_5d"), "return_20d": qfq.get("return_20d"),
             **{key: qfq.get(key) for key in BASIC_MARKET_FIELDS},
+            **{key: qfq.get(key) for key in UP_DOWN_VOLUME_RATIO_FIELDS},
             "ma_alignment": qfq.get("ma_alignment"),
             "ma_alignment_duration": qfq.get("ma_alignment_duration"),
             "ma_alignment_ma": qfq.get("ma_alignment_ma"),
@@ -426,6 +428,33 @@ def _universe() -> tuple[list[dict[str, Any]], str]:
 
 def _selected(params: dict[str, list[str]], key: str) -> set[str]:
     return {x.strip() for x in (params.get(key) or [""])[0].split(",") if x.strip()}
+
+
+def _multi_group_matches(selected: set[str], actual: set[str], *, strategy_semantics: bool) -> bool:
+    if not selected:
+        return True
+    return bool(selected & actual) if strategy_semantics else selected.issubset(actual)
+
+
+def _swing_group_matches(
+    *,
+    state: object,
+    status: object,
+    tendency: object,
+    star: object,
+    selected_states: set[str],
+    selected_tendencies: set[str],
+    selected_stars: set[str],
+    strategy_semantics: bool,
+) -> bool:
+    state_match = not selected_states or (status == "ok" and state in selected_states)
+    tendency_match = not selected_tendencies or tendency in selected_tendencies
+    star_match = not selected_stars or star in selected_stars
+    if strategy_semantics:
+        return state_match and tendency_match and star_match
+    return (not (selected_states or selected_tendencies or selected_stars)
+            or (status == "ok" and state in selected_states)
+            or tendency in selected_tendencies or star in selected_stars)
 
 WYCKOFF_TYPES = {"Spring", "UT", "SOS", "SOW", "LPS", "LPSY"}
 WYCKOFF_STATUSES = {"candidate", "confirmed", "invalidated"}
@@ -535,7 +564,7 @@ def _historical_universe(as_of_date: str) -> tuple[list[dict[str, Any]], str]:
     """
     path = HISTORICAL_FUNDAMENTALS / f"{as_of_date}.json"
     payload = _read_json(path)
-    if not payload or payload.get("as_of_date") != as_of_date or payload.get("schema_version") != "stock-filter-fundamental-history-v7":
+    if not payload or payload.get("as_of_date") != as_of_date or payload.get("schema_version") != "stock-filter-fundamental-history-v10":
         # Build only the requested trading date and cache it permanently.  A lock
         # prevents concurrent browser requests from launching duplicate scans.
         lock = HISTORICAL_FUNDAMENTALS / f"{as_of_date}.building"
@@ -570,7 +599,13 @@ def _historical_universe(as_of_date: str) -> tuple[list[dict[str, Any]], str]:
     return rows, as_of_date
 
 
-def filter_response(params: dict[str, list[str]]) -> dict[str, Any]:
+def filter_response(
+    params: dict[str, list[str]],
+    *,
+    candidate_keys: set[tuple[str, str]] | None = None,
+    include_all_keys: bool = False,
+    strategy_semantics: bool = False,
+) -> dict[str, Any]:
     """Apply server-side filters first, then sort and paginate 50 rows."""
     try:
         page = int((params.get("page") or ["1"])[0])
@@ -733,24 +768,26 @@ def filter_response(params: dict[str, list[str]]) -> dict[str, Any]:
     except ValueError as exc:
         return {"ok": False, "error": {"code": "invalid_filter", "message": str(exc)}}
     try:
-        ranges = {k: _range(params, k) for k in ("rps_20", "rps_50", "rps_120", "rps_250", "rps_total", "mrs_score", "excess_return_5_pp", "excess_return_20_pp", "excess_return_50_pp", "excess_return_120_pp", "excess_return_250_pp", "down_market_win_rate_20", "down_market_total_excess_pp_20", "price", "total_market_cap", "free_float_market_cap", "pe_ttm", "ps_ttm", "return_1d", "return_5d", "return_20d", "volume_ratio_5", "ma5_distance_pct", "ma10_distance_pct", "ma20_distance_pct", "turnover_5_sum", "turnover_5_avg", "composite_total", "annual_total", "quarterly_total", "eps_ratio_5y")}
+        ranges = {k: _range(params, k) for k in ("rps_20", "rps_50", "rps_120", "rps_250", "rps_total", "mrs_score", "excess_return_5_pp", "excess_return_20_pp", "excess_return_50_pp", "excess_return_120_pp", "excess_return_250_pp", "down_market_win_rate_20", "down_market_total_excess_pp_20", "price", "total_market_cap", "free_float_market_cap", "pe_ttm", "ps_ttm", "return_1d", "return_5d", "return_20d", "volume_ratio_5", "up_down_volume_ratio_20", "up_down_volume_ratio_50", "ma5_distance_pct", "ma10_distance_pct", "ma20_distance_pct", "turnover_5_sum", "turnover_5_avg", "composite_total", "annual_total", "quarterly_total", "eps_ratio_5y")}
         for key in BASIC_MARKET_FILTERS:
             for suffix in ("min", "max"):
                 raw = str((params.get(f"{key}_{suffix}") or [""])[0] or "").strip()
                 if raw and (not math.isfinite(float(raw))):
                     raise ValueError(f"{key}_{suffix} must be finite")
-        percentile_bounds = []
-        for suffix in ("min", "max"):
-            raw = (params.get(f"price_percentile_5y_{suffix}") or [""])[0]
-            text = str(raw or "").strip()
-            value = float(text) if text else None
-            if value is not None and (not math.isfinite(value) or not 0 <= value <= 100):
-                raise ValueError("price_percentile_5y bounds must be finite numbers in 0..100")
-            percentile_bounds.append(value)
-        lo, hi = percentile_bounds
-        if lo is not None and hi is not None and lo > hi:
-            raise ValueError("price_percentile_5y_min must not exceed price_percentile_5y_max")
-        ranges["price_percentile_5y"] = (lo, hi)
+        for years in (3, 5):
+            percentile_key = f"price_percentile_{years}y"
+            percentile_bounds = []
+            for suffix in ("min", "max"):
+                raw = (params.get(f"{percentile_key}_{suffix}") or [""])[0]
+                text = str(raw or "").strip()
+                value = float(text) if text else None
+                if value is not None and (not math.isfinite(value) or not 0 <= value <= 100):
+                    raise ValueError(f"{percentile_key} bounds must be finite numbers in 0..100")
+                percentile_bounds.append(value)
+            lo, hi = percentile_bounds
+            if lo is not None and hi is not None and lo > hi:
+                raise ValueError(f"{percentile_key}_min must not exceed {percentile_key}_max")
+            ranges[percentile_key] = (lo, hi)
         turnover_bounds = []
         for suffix in ("min", "max"):
             text = str((params.get(f"turnover_percentile_1y_{suffix}") or [""])[0] or "").strip()
@@ -761,6 +798,18 @@ def filter_response(params: dict[str, list[str]]) -> dict[str, Any]:
         if turnover_bounds[0] is not None and turnover_bounds[1] is not None and turnover_bounds[0] > turnover_bounds[1]:
             raise ValueError("turnover_percentile_1y_min must not exceed turnover_percentile_1y_max")
         ranges["turnover_percentile_1y"] = tuple(turnover_bounds)
+        cross_n_text = str((params.get("turnover_percentile_1y_cross_n") or [""])[0] or "").strip()
+        first_m_text = str((params.get("turnover_percentile_1y_first_m") or [""])[0] or "").strip()
+        if bool(cross_n_text) != bool(first_m_text):
+            raise ValueError("分位上穿N与首次周期M必须同时填写")
+        turnover_cross_n = float(cross_n_text) if cross_n_text else None
+        first_m_number = float(first_m_text) if first_m_text else None
+        if turnover_cross_n is not None and (not math.isfinite(turnover_cross_n) or not 0 <= turnover_cross_n <= 100):
+            raise ValueError("分位上穿N必须是0到100之间的有限数值")
+        if first_m_number is not None and (not math.isfinite(first_m_number) or not first_m_number.is_integer()
+                                           or not 1 <= first_m_number <= 250):
+            raise ValueError("首次周期M必须是1到250之间的交易日整数")
+        turnover_first_m = int(first_m_number) if first_m_number is not None else None
         pe_bounds = []
         for suffix in ("min", "max"):
             raw = (params.get(f"pe_percentile_5y_{suffix}") or [""])[0]
@@ -820,7 +869,10 @@ def filter_response(params: dict[str, list[str]]) -> dict[str, Any]:
     ):
         return {"ok": False, "error": {"code": "change_days_unavailable",
             "message": f"{data_date} 的前复权涨跌天数快照缺失、过期或历史不足，请重建同日行情快照"}}
-    turnover_active = ranges["turnover_percentile_1y"] != (None, None) or sort == "turnover_percentile_1y" or "turnover_high" in presets
+    turnover_first_cross_active = turnover_cross_n is not None and turnover_first_m is not None
+    turnover_active = (ranges["turnover_percentile_1y"] != (None, None)
+                       or sort == "turnover_percentile_1y" or "turnover_high" in presets
+                       or turnover_first_cross_active)
     if as_of_date:
         # Historical rows are immutable date-specific publications, never today's snapshot.
         turnover_ready = bool(rows) and all(
@@ -852,12 +904,30 @@ def filter_response(params: dict[str, list[str]]) -> dict[str, Any]:
             if evidence and _num(row.get('turnover_percentile_1y')) != evidence['percentile']:
                 return {"ok": False, "error": {"code": "turnover_cross_unavailable",
                     "message": f"{data_date} 逐日换手证据与筛选日快照的分位不一致"}}
-    if sort == "price_percentile_5y" and rows and not any(
-        row.get("qfq_as_of") == data_date and _num(row.get("price_percentile_5y")) is not None
-        for row in rows
-    ):
+    turnover_custom_crosses = None
+    if turnover_first_cross_active:
+        from app.stock_filter_turnover_cross import crossing_keys
+        assert turnover_cross_n is not None and turnover_first_m is not None
+        turnover_custom_crosses = crossing_keys(
+            data_date, TURNOVER_PERCENTILE_SNAPSHOT.parent,
+            threshold=turnover_cross_n, lookback=turnover_first_m,
+        )
+        if turnover_custom_crosses is None:
+            return {"ok": False, "error": {"code": "turnover_cross_unavailable",
+                "message": f"{data_date} 缺少完整逐日换手分位证据或此前{turnover_first_m}个交易日覆盖，请先发布可审计快照"}}
+        for row in rows:
+            evidence = turnover_custom_crosses.get(f"{row['market']}:{row['symbol']}")
+            if evidence and _num(row.get('turnover_percentile_1y')) != evidence['percentile']:
+                return {"ok": False, "error": {"code": "turnover_cross_unavailable",
+                    "message": f"{data_date} 逐日换手证据与筛选日快照的分位不一致"}}
+    active_price_percentiles = [key for key in ("price_percentile_3y", "price_percentile_5y")
+                                if ranges[key] != (None, None) or sort == key]
+    if active_price_percentiles and rows and not any(
+        row.get("qfq_as_of") == data_date
+        and all(_num(row.get(key)) is not None for key in active_price_percentiles)
+        for row in rows):
         return {"ok": False, "error": {"code": "price_percentile_unavailable",
-                                       "message": f"筛选日 {data_date} 无同日有效股价五年分位，不能排序"}}
+                                       "message": f"筛选日 {data_date} 无同日有效股价分位，请重建同日行情快照"}}
     basic_active = [key for key in BASIC_MARKET_FILTERS if ranges[key] != (None, None)]
     if basic_active and rows and not any(
         row.get("qfq_as_of") == data_date and all(row.get(key) is not None for key in basic_active) for row in rows
@@ -968,6 +1038,11 @@ def filter_response(params: dict[str, list[str]]) -> dict[str, Any]:
     market = (params.get("market") or [""])[0].strip().lower()
     # 01 股票范围先锁定股票池，再套用其余条件。
     scoped_rows = [row for row in rows if matches_scope(row.get("market"), row.get("symbol"), stock_scope)]
+    if candidate_keys is not None:
+        normalized_candidates = {(str(market).lower(), str(symbol).zfill(6)) for market, symbol in candidate_keys}
+        scoped_rows = [row for row in scoped_rows
+                       if (str(row.get("market") or "").lower(), str(row.get("symbol") or "").zfill(6))
+                       in normalized_candidates]
     if financial_score_range_requested and not financial_model_code:
         available_models = {
             str(row.get("financial_model_code") or "general") for row in scoped_rows
@@ -1108,7 +1183,8 @@ def filter_response(params: dict[str, list[str]]) -> dict[str, Any]:
                 excluded_missing += 1
                 continue
             current_groups = set(row["ma_alignment"])
-            if ma_alignments and not ma_alignments.issubset(current_groups):
+            if ma_alignments and not _multi_group_matches(
+                    ma_alignments, current_groups, strategy_semantics=strategy_semantics):
                 continue
             eligible_groups = ma_alignments if ma_alignments else current_groups
             if not eligible_groups:
@@ -1121,7 +1197,8 @@ def filter_response(params: dict[str, list[str]]) -> dict[str, Any]:
                     and (ma_days_max is None or durations[group] <= ma_days_max)
                     for group in eligible_groups
                 ]
-                if not (all(duration_matches) if ma_alignments else any(duration_matches)):
+                require_all = bool(ma_alignments) and not strategy_semantics
+                if not (all(duration_matches) if require_all else any(duration_matches)):
                     continue
         if turnover_active and row.get("turnover_percentile_1y_as_of") != data_date:
             excluded_missing += 1
@@ -1139,6 +1216,15 @@ def filter_response(params: dict[str, list[str]]) -> dict[str, Any]:
                 continue
             if not 0 < gain_5d < 20: continue
             row = {**row, 'turnover_first_cross_75_30d': evidence}
+        if turnover_first_cross_active:
+            assert turnover_custom_crosses is not None
+            custom_evidence = turnover_custom_crosses.get(f"{row['market']}:{row['symbol']}")
+            if custom_evidence is None:
+                continue
+            row = {**row, 'turnover_percentile_1y_first_cross': custom_evidence}
+        if active_price_percentiles and row.get("qfq_as_of") != data_date:
+            excluded_missing += 1
+            continue
         is_niche_leader = bool(str(row.get("niche_leader") or "").strip())
         if niche_leader == "yes" and not is_niche_leader: continue
         if niche_leader == "no" and is_niche_leader: continue
@@ -1155,13 +1241,13 @@ def filter_response(params: dict[str, list[str]]) -> dict[str, Any]:
                 excluded_missing += 1
                 continue
             row_macds = {value.strip() for value in str(row.get("macd_cross") or "").split(",") if value.strip()}
-            if not macds.issubset(row_macds): continue
+            if not _multi_group_matches(macds, row_macds, strategy_semantics=strategy_semantics): continue
         if crosses:
             if row.get("golden_cross_as_of") != data_date or row.get("qfq_as_of") != data_date:
                 excluded_missing += 1
                 continue
             row_crosses = {value.strip() for value in str(row.get("golden_cross") or "").split(",") if value.strip()}
-            if not crosses.issubset(row_crosses): continue
+            if not _multi_group_matches(crosses, row_crosses, strategy_semantics=strategy_semantics): continue
         if wyckoff_snapshot is not None:
             stock = wyckoff_snapshot["stocks"].get(f"{row['market']}:{row['symbol']}") or {}
             event = _wyckoff_match(stock.get("events") or [], wyckoff_types, wyckoff_statuses,
@@ -1181,9 +1267,12 @@ def filter_response(params: dict[str, list[str]]) -> dict[str, Any]:
             view = swing_presentation(stock)
             star = (f"{view['tendency']}:{view['star_count']}" if view['star_count'] is not None
                     else 'unknown' if view['tendency'] == 'unknown' else 'caution')
-            selected = (not (swing_states or swing_tendencies or swing_stars)
-                        or (stock.get('state') in swing_states and stock.get('status') == 'ok')
-                        or view['tendency'] in swing_tendencies or star in swing_stars)
+            selected = _swing_group_matches(
+                state=stock.get('state'), status=stock.get('status'),
+                tendency=view['tendency'], star=star,
+                selected_states=swing_states, selected_tendencies=swing_tendencies,
+                selected_stars=swing_stars, strategy_semantics=strategy_semantics,
+            )
             if not selected or (swing_observations and not (
                 stock.get('status') == 'ok' and (
                     ('new_low_risk' in swing_observations and stock.get('new_low_risk')) or
@@ -1251,24 +1340,29 @@ def filter_response(params: dict[str, list[str]]) -> dict[str, Any]:
         "rows": industry_distribution_rows,
     }
     requested_order = (params.get("order") or [""])[0].lower()
-    default_order = "asc" if sort in {"pe_ttm", "pe_percentile_5y", "price_percentile_5y"} else "desc"
+    default_order = "asc" if sort in {"symbol", "pe_ttm", "pe_percentile_5y", "price_percentile_3y", "price_percentile_5y"} else "desc"
     reverse = (requested_order or default_order) != "asc"
     def sort_key(row: dict[str, Any]) -> tuple[object, ...]:
-        number = (_num(row.get(sort)) if sort not in {"price_percentile_5y", "turnover_percentile_1y"}
-                  or row.get("qfq_as_of" if sort == "price_percentile_5y" else "turnover_percentile_1y_as_of") == data_date
+        if sort == "symbol":
+            return str(row.get("symbol") or "").zfill(6), str(row.get("market") or "")
+        number = (_num(row.get(sort)) if sort not in {"price_percentile_3y", "price_percentile_5y", "turnover_percentile_1y"}
+                  or row.get("qfq_as_of" if sort in {"price_percentile_3y", "price_percentile_5y"} else "turnover_percentile_1y_as_of") == data_date
                   else None)
         return (*_financial_score_sort_group(row, sort), number is None,
                 (-number if reverse else number) if number is not None else 0.0)
-    filtered.sort(key=sort_key)
+    filtered.sort(key=sort_key, reverse=reverse if sort == "symbol" else False)
     total = len(filtered); start = (page - 1) * PAGE_SIZE
     financial_model_distribution: dict[str, int] = {}
+    annual_period_distribution: dict[str, int] = {}
     quarterly_period_distribution: dict[str, int] = {}
     financial_update_status_distribution: dict[str, int] = {}
     for item in filtered:
         model_code = str(item.get("financial_model_code") or "general")
+        annual_period = str(item.get("annual_period") or "pending")
         period = str(item.get("quarterly_period") or "pending")
         update_status = str(item.get("financial_update_status") or "not_applicable")
         financial_model_distribution[model_code] = financial_model_distribution.get(model_code, 0) + 1
+        annual_period_distribution[annual_period] = annual_period_distribution.get(annual_period, 0) + 1
         quarterly_period_distribution[period] = quarterly_period_distribution.get(period, 0) + 1
         financial_update_status_distribution[update_status] = financial_update_status_distribution.get(update_status, 0) + 1
     page_rows = filtered[start:start + PAGE_SIZE]
@@ -1290,12 +1384,39 @@ def filter_response(params: dict[str, list[str]]) -> dict[str, Any]:
                     row = {**row, 'swing_structure': {**stock, **swing_presentation(stock)}}
                 enriched.append(row)
             page_rows = enriched
-    return {"ok": True, "data_as_of": data_date, "effective_trade_date": data_date, "is_historical": bool(as_of_date),
+    temperature_as_of = distribution_scope_index.get("industry_temperature_as_of")
+    temperature_window = distribution_scope_index.get("industry_temperature_window")
+    temperature_is_current = not as_of_date and temperature_as_of == data_date
+    temperature_enriched = []
+    for row in page_rows:
+        industry_code = str(row.get("industry_level_2_code") or "").strip()
+        temperature = temperature_lookup.get(industry_code) if temperature_is_current else None
+        temperature = temperature or {}
+        temperature_enriched.append({
+            **row,
+            "industry_temperature": temperature.get("temperature"),
+            "industry_temperature_label": temperature.get("temperature_label") or "数据不足",
+            "industry_temperature_previous": temperature.get("temperature_previous"),
+            "industry_temperature_previous_label": temperature.get("temperature_previous_label") or "数据不足",
+            "industry_temperature_change": temperature.get("temperature_change"),
+            "industry_temperature_trend": temperature.get("temperature_trend") or "unknown",
+            "industry_temperature_trend_label": temperature.get("temperature_trend_label") or "数据不足",
+            "industry_temperature_previous_gap_days": temperature.get("temperature_previous_gap_days"),
+            "industry_temperature_as_of": temperature_as_of if temperature_is_current else None,
+            "industry_temperature_window": temperature_window if temperature_is_current else None,
+            "industry_temperature_status": ("ready" if temperature else
+                                               "historical_unsupported" if as_of_date else
+                                               "stale" if temperature_as_of and temperature_as_of != data_date else
+                                               "unavailable"),
+        })
+    page_rows = temperature_enriched
+    response = {"ok": True, "data_as_of": data_date, "effective_trade_date": data_date, "is_historical": bool(as_of_date),
             "sort": sort,
             "pe_percentile_snapshot": {"status": pe_status, "as_of_date": data_date if pe_status == "ready" else None},
             "stock_scope": stock_scope, "stock_scope_label": STOCK_SCOPE_LABELS[stock_scope],
             "industry_distribution": industry_distribution,
             "financial_model_distribution": dict(sorted(financial_model_distribution.items())),
+            "annual_period_distribution": dict(sorted(annual_period_distribution.items())),
             "quarterly_period_distribution": dict(sorted(quarterly_period_distribution.items())),
             "financial_update_status_distribution": dict(sorted(financial_update_status_distribution.items())),
             "scope_selection": {"industry_l2_codes": sorted(industry_l2_codes),
@@ -1335,3 +1456,9 @@ def filter_response(params: dict[str, list[str]]) -> dict[str, Any]:
                                     if entry_snapshot is not None else None),
             "capabilities": {"available": ["rps", "financial_health", "trend", "macd", "ma_golden_cross", "ma_alignment_qfq", "limit_up_raw_snapshot", "wyckoff_qfq_snapshot", "swing_structure_qfq_snapshot"],
                              "pending_snapshot": ["basic_market", "annual_derived"]}}
+    if include_all_keys:
+        response["_matched_keys"] = [
+            (str(row.get("market") or "").lower(), str(row.get("symbol") or "").zfill(6))
+            for row in filtered
+        ]
+    return response

@@ -52,6 +52,20 @@ def test_bad_bounds_rejected_without_loading_universe():
             assert filter_response(params)['error']['code'] == 'invalid_filter'
 
 
+def test_custom_first_cross_requires_valid_n_and_integer_m_before_loading_universe():
+    invalid = (
+        {'turnover_percentile_1y_cross_n': ['75']},
+        {'turnover_percentile_1y_first_m': ['30']},
+        {'turnover_percentile_1y_cross_n': ['101'], 'turnover_percentile_1y_first_m': ['30']},
+        {'turnover_percentile_1y_cross_n': ['75'], 'turnover_percentile_1y_first_m': ['0']},
+        {'turnover_percentile_1y_cross_n': ['75'], 'turnover_percentile_1y_first_m': ['1.5']},
+    )
+    with patch('app.stock_filter._universe', side_effect=AssertionError('unexpected universe load')):
+        for params in invalid:
+            result = filter_response(params)
+            assert result['error']['code'] == 'invalid_filter', (params, result)
+
+
 def test_stale_snapshot_fails_closed_when_filter_active_but_display_is_unknown():
     rows = [stock('000001')]
     with patch('app.stock_filter._universe', return_value=(rows, DAY)), \

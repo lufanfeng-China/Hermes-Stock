@@ -76,6 +76,84 @@ def test_old_snapshot_with_default_none_fields_fails_loudly():
     assert result['error']['code'] == 'market_metrics_unavailable'
 
 
+def test_up_down_volume_ratio_filters_full_universe_and_sorts_descending():
+    rows = [
+        {'market': 'sz', 'symbol': '000001', 'annual_dimensions': {}, 'quarterly_dimensions': {},
+         'qfq_as_of': '2026-11-12', 'up_down_volume_ratio_50': 0.8},
+        {'market': 'sz', 'symbol': '000002', 'annual_dimensions': {}, 'quarterly_dimensions': {},
+         'qfq_as_of': '2026-11-12', 'up_down_volume_ratio_50': 2.5},
+        {'market': 'sz', 'symbol': '000003', 'annual_dimensions': {}, 'quarterly_dimensions': {},
+         'qfq_as_of': '2026-11-12', 'up_down_volume_ratio_50': None},
+    ]
+    with patch('app.stock_filter._universe', return_value=(rows, '2026-11-12')):
+        result = filter_response({
+            'up_down_volume_ratio_50_min': ['1'],
+            'sort': ['up_down_volume_ratio_50'],
+        })
+    assert result['ok'] is True
+    assert result['total_matched'] == 1
+    assert result['rows'][0]['symbol'] == '000002'
+    assert result['rows'][0]['up_down_volume_ratio_50'] == 2.5
+    assert result['excluded_missing'] == 1
+
+
+def test_trimmed_up_down_volume_ratio_20_filters_full_universe_and_sorts_descending():
+    rows = [
+        {'market': 'sz', 'symbol': '000001', 'annual_dimensions': {}, 'quarterly_dimensions': {},
+         'qfq_as_of': '2026-11-12', 'up_down_volume_ratio_20': 0.8},
+        {'market': 'sz', 'symbol': '000002', 'annual_dimensions': {}, 'quarterly_dimensions': {},
+         'qfq_as_of': '2026-11-12', 'up_down_volume_ratio_20': 2.5},
+        {'market': 'sz', 'symbol': '000003', 'annual_dimensions': {}, 'quarterly_dimensions': {},
+         'qfq_as_of': '2026-11-12', 'up_down_volume_ratio_20': None},
+    ]
+    with patch('app.stock_filter._universe', return_value=(rows, '2026-11-12')):
+        result = filter_response({
+            'up_down_volume_ratio_20_min': ['1'],
+            'sort': ['up_down_volume_ratio_20'],
+        })
+    assert result['ok'] is True
+    assert result['total_matched'] == 1
+    assert result['rows'][0]['symbol'] == '000002'
+    assert result['rows'][0]['up_down_volume_ratio_20'] == 2.5
+    assert result['excluded_missing'] == 1
+
+
+def test_three_year_price_percentile_filters_full_universe_and_excludes_missing():
+    rows = [
+        {'market': 'sz', 'symbol': '000001', 'annual_dimensions': {}, 'quarterly_dimensions': {},
+         'qfq_as_of': '2026-11-12', 'price_percentile_3y': 20.0},
+        {'market': 'sz', 'symbol': '000002', 'annual_dimensions': {}, 'quarterly_dimensions': {},
+         'qfq_as_of': '2026-11-12', 'price_percentile_3y': 55.0},
+        {'market': 'sz', 'symbol': '000003', 'annual_dimensions': {}, 'quarterly_dimensions': {},
+         'qfq_as_of': '2026-11-12', 'price_percentile_3y': None},
+    ]
+    with patch('app.stock_filter._universe', return_value=(rows, '2026-11-12')):
+        result = filter_response({'price_percentile_3y_min': ['30'], 'price_percentile_3y_max': ['70']})
+    assert result['ok'] is True
+    assert result['total_matched'] == 1
+    assert result['rows'][0]['symbol'] == '000002'
+    assert result['excluded_missing'] == 1
+
+
+def test_three_year_price_percentile_rejects_out_of_range_bounds():
+    result = filter_response({'price_percentile_3y_min': ['101']})
+    assert result['error']['code'] == 'invalid_filter'
+
+
+def test_three_year_price_percentile_excludes_stale_qfq_rows_as_missing():
+    rows = [
+        {'market': 'sz', 'symbol': '000001', 'annual_dimensions': {}, 'quarterly_dimensions': {},
+         'qfq_as_of': '2026-11-18', 'price_percentile_3y': 55.0},
+        {'market': 'sz', 'symbol': '000002', 'annual_dimensions': {}, 'quarterly_dimensions': {},
+         'qfq_as_of': '2026-11-19', 'price_percentile_3y': 60.0},
+    ]
+    with patch('app.stock_filter._universe', return_value=(rows, '2026-11-19')):
+        result = filter_response({'price_percentile_3y_min': ['30']})
+    assert result['total_matched'] == 1
+    assert result['rows'][0]['symbol'] == '000002'
+    assert result['excluded_missing'] == 1
+
+
 def test_invalid_nonfinite_bound_is_rejected():
     result = filter_response({'volume_ratio_5_min': ['nan']})
     assert result['error']['code'] == 'invalid_filter'
@@ -83,18 +161,23 @@ def test_invalid_nonfinite_bound_is_rejected():
 
 def test_historical_projection_keeps_market_fields_and_rejects_legacy_schema():
     from app.stock_filter_fundamental_history import build_historical_fundamental_snapshot
-    from app.stock_filter_market_snapshot import BASIC_MARKET_FIELDS
+    from app.stock_filter_market_snapshot import BASIC_MARKET_FIELDS, UP_DOWN_VOLUME_RATIO_FIELDS
     frame = pd.DataFrame([{'symbol': '002370', 'announce_date': '2026-04-15', '基本每股收益': 0.3}]).set_index('symbol')
     market = {'return_1d': -2., 'qfq_as_of': '2026-11-12',
-              **{field: 1. for field in BASIC_MARKET_FIELDS}}
+              'price_percentile_3y': 42.5, 'price_percentile_3y_as_of': '2026-11-12',
+              **{field: 1. for field in BASIC_MARKET_FIELDS},
+              **{field: 1. for field in UP_DOWN_VOLUME_RATIO_FIELDS}}
     snapshot = build_historical_fundamental_snapshot(
         as_of_date='2026-11-12', period_frames={'2025A': frame},
         raw_close_by_symbol={'002370': 4.63}, market_by_symbol={'002370': 'sz'},
         industry_by_key={}, market_metrics_by_key={'sz:002370': market})
-    assert snapshot['schema_version'] == 'stock-filter-fundamental-history-v7'
+    assert snapshot['schema_version'] == 'stock-filter-fundamental-history-v10'
     row = snapshot['stocks']['sz:002370']
     assert all(row[field] == 1. for field in BASIC_MARKET_FIELDS)
+    assert all(row[field] == 1. for field in UP_DOWN_VOLUME_RATIO_FIELDS)
     assert row['return_1d'] == -2.
+    assert row['price_percentile_3y'] == 42.5
+    assert row['price_percentile_3y_as_of'] == '2026-11-12'
 
 
 def test_basic_market_controls_are_in_sidebar_and_explain_sign_and_volume_baseline():
@@ -118,3 +201,25 @@ def test_result_price_cell_exposes_filtered_market_evidence_on_hover():
     assert 'row.ma5_distance_pct' in script
     assert 'row.ma10_distance_pct' in script
     assert 'row.ma20_distance_pct' in script
+
+
+def test_up_down_volume_ratio_control_column_and_audit_evidence_are_wired():
+    root = Path(__file__).resolve().parents[1]
+    html = (root / 'web/stock-filter.html').read_text(encoding='utf-8')
+    script = (root / 'web/stock-filter.js').read_text(encoding='utf-8')
+    market_group = html.split('data-filter-group="market"', 1)[1].split('</fieldset>', 1)[0]
+    assert 'name="up_down_volume_ratio_50_min"' in market_group
+    assert 'name="up_down_volume_ratio_50_max"' in market_group
+    assert 'name="up_down_volume_ratio_20_min"' in market_group
+    assert 'name="up_down_volume_ratio_20_max"' in market_group
+    assert '<th class="num">涨跌量比20</th>' in html
+    assert '<th class="num">涨跌量比50</th>' in html
+    assert '<option value="up_down_volume_ratio_20">涨跌量比20（降序）</option>' in html
+    assert '<option value="up_down_volume_ratio_50">涨跌量比50（降序）</option>' in html
+    assert 'row.up_down_volume_ratio_50' in script
+    assert 'row.up_volume_sum_50' in script
+    assert 'row.down_volume_sum_50' in script
+    assert 'row.up_down_volume_ratio_20' in script
+    assert 'row.up_volume_max_removed_22' in script
+    assert 'row.down_volume_max_removed_22' in script
+    assert 'colspan="13"' in script

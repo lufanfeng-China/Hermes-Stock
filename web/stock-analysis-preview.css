@@ -1,6 +1,6 @@
 /* Preview-only presentation layer: no change to the original stock-analysis page. */
 body.preview-page { background:#08131a; }
-.preview-page .app-shell { max-width:1340px; }
+.preview-page .app-shell { width:100%; max-width:1660px; padding-left:24px; padding-right:24px; }
 .preview-page .topbar { border-bottom:1px solid rgba(139,216,255,.14); padding-bottom:16px; margin-bottom:18px; }
 .preview-page .topbar h1 { font-size:28px; letter-spacing:.035em; white-space:nowrap; }
 .preview-page #preview-financial-summary { grid-template-columns:repeat(5,minmax(0,1fr)); }

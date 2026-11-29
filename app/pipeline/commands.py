@@ -118,6 +118,7 @@ def _data_update_commands(trading_day: str | None, retry_failed: bool = False) -
             ('build_concept_temperature', [TONGDAXIN_PYTHON, str(PROJECT_ROOT / 'scripts/build_concept_temperature.py')]),
             ('build_industry_temperature', [TONGDAXIN_PYTHON, str(PROJECT_ROOT / 'scripts/build_concept_temperature.py'), '--scope', 'industry']),
             ('build_wyckoff_snapshot', [TONGDAXIN_PYTHON, str(PROJECT_ROOT / 'scripts/build_wyckoff_snapshot.py')]),
+            ('build_all_a_equal_weight_index', [TONGDAXIN_PYTHON, str(PROJECT_ROOT / 'scripts/build_all_a_equal_weight_index.py')]),
         ]
     commands: list[tuple[str, list[str]]] = [
         # The workbench deliberately excludes archive_daily: that legacy archive
@@ -134,6 +135,7 @@ def _data_update_commands(trading_day: str | None, retry_failed: bool = False) -
         ('build_stock_filter_qfq_daily', [TONGDAXIN_PYTHON, str(PROJECT_ROOT / 'scripts/build_stock_filter_qfq_daily.py')]),
         # Derived once during data maintenance so /api/stock-filter never groups 12M daily rows.
         ('build_stock_filter_market_snapshot', [TONGDAXIN_PYTHON, str(PROJECT_ROOT / 'scripts/build_stock_filter_market_snapshot.py')]),
+        ('build_all_a_equal_weight_index', [TONGDAXIN_PYTHON, str(PROJECT_ROOT / 'scripts/build_all_a_equal_weight_index.py')]),
         ('build_market_relative_strength', [TONGDAXIN_PYTHON, str(PROJECT_ROOT / 'scripts/build_market_relative_strength.py')]),
         ('update_financial_ts', [TONGDAXIN_PYTHON, str(PROJECT_ROOT / 'scripts/update_financial_ts.py')]),
         # 银行/证券监管字段来自巨潮年报、季报和第三支柱报告；逐股隔离失败并持久化状态，
@@ -183,6 +185,7 @@ def _data_update_commands(trading_day: str | None, retry_failed: bool = False) -
         # 全市场前复权威科夫事件只写独立的版本化快照；完成其他产物后最后运行，
         # 避免耗时扫描阻断上游；失败可单独重试。
         ('build_wyckoff_snapshot', [TONGDAXIN_PYTHON, str(PROJECT_ROOT / 'scripts/build_wyckoff_snapshot.py')]),
+
         # Optional: Kronos AI prediction (CPU ~10s/stock, 5000 stocks ~14 hours)
         # Uncomment to enable daily AI prediction rebuild:
         # (

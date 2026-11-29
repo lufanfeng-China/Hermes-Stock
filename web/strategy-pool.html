@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="用已有筛选条件编排累计选股步骤并保存多个策略方案。">
+  <title>策略池</title>
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    :root{--sp-bg:#03141d;--sp-panel:#05232c;--sp-panel-2:#072b35;--sp-input:#031b25;--sp-line:rgba(37,139,151,.35);--sp-line-strong:rgba(42,174,185,.55);--sp-text:#f1f7f8;--sp-muted:#89a5ad;--sp-accent:#8dff33;--sp-cyan:#25e5c4;--sp-accent-ink:#09200e;--sp-danger:#ff696f;--sp-positive:#ff686d;--sp-negative:#3ce77b}
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(circle at 80% -20%,rgba(22,139,150,.14),transparent 38rem),linear-gradient(180deg,#03131c,#041922 58%,#03141d);color:var(--sp-text)}
+    button,input,select{font:inherit}
+    button{white-space:nowrap}
+    .app-shell{width:100%; max-width:1660px; padding-left:24px; padding-right:24px;}.topbar{border-bottom:1px solid rgba(139,216,255,.14);padding-bottom:16px;margin-bottom:18px}.topbar h1{font-size:28px;letter-spacing:.035em;white-space:nowrap}
+    .strategy-pool-page{max-width:1740px;margin:0 auto;padding:18px 0 28px}
+
+    .strategy-intro{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin:14px 0 20px}
+    .strategy-intro h2{margin:0;font-size:27px;letter-spacing:-.035em}
+    .strategy-intro p{max-width:720px;margin:7px 0 0;color:var(--sp-muted);font-size:13px;line-height:1.65}
+    .strategy-toolbar,.scope-card,.steps-panel,.overview-panel,.results-panel{border:1px solid var(--sp-line);border-radius:15px;background:linear-gradient(145deg,rgba(5,35,44,.97),rgba(3,24,32,.97));box-shadow:inset 0 1px 0 rgba(112,235,218,.025)}
+    .workbench-grid{display:grid;grid-template-columns:minmax(0,3.4fr) minmax(280px,1fr);gap:16px;align-items:stretch;margin-bottom:16px}
+    .config-column{display:grid;gap:10px;min-width:0}
+    .panel-title{display:flex;align-items:center;gap:8px;min-width:0}
+    .panel-title h2,.panel-title h3{margin:0;font-size:15px;white-space:nowrap}
+    .panel-mark{display:inline-grid;place-items:center;width:22px;height:22px;color:var(--sp-cyan);font-size:17px;font-weight:800}
+    .strategy-toolbar{display:grid;grid-template-columns:140px minmax(170px,.8fr) minmax(200px,1fr) auto;gap:12px;align-items:end;padding:12px 14px;margin:0}
+    .field{display:grid;gap:6px;min-width:0;color:#c7d6d0;font-size:11px}
+    .field input,.field select,.dialog-field input,.dialog-field select{width:100%;min-height:36px;border:1px solid var(--sp-line-strong);border-radius:9px;background:var(--sp-input);color:var(--sp-text);padding:7px 10px;outline:none}
+    .field input:focus,.field select:focus,.dialog-field input:focus,.dialog-field select:focus{border-color:var(--sp-accent);box-shadow:0 0 0 3px rgba(183,227,107,.1)}
+    .toolbar-actions,.scope-actions,.step-actions,.dialog-actions,.pagination{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    .button{min-height:36px;border:1px solid var(--sp-line-strong);border-radius:9px;background:#062832;color:var(--sp-text);padding:7px 11px;cursor:pointer}
+    .button:hover,.button:focus-visible{border-color:var(--sp-accent);color:var(--sp-accent);outline:none}
+    .button:active{transform:translateY(1px)}
+    .button.primary{border-color:var(--sp-accent);background:var(--sp-accent);color:var(--sp-accent-ink);font-weight:800;box-shadow:0 0 13px rgba(141,255,51,.12)}
+    .button.danger{color:var(--sp-danger)}
+    .button:disabled{opacity:.42;cursor:not-allowed}
+    .strategy-meta{display:flex;flex-wrap:wrap;gap:12px;margin:0 2px 14px;color:var(--sp-muted);font-size:11px}
+    .strategy-meta strong{color:var(--sp-text)}
+    #strategy-status{min-height:20px;margin:0 2px 12px;color:var(--sp-muted);font-size:12px}
+    #strategy-status.is-error{color:var(--sp-danger)}
+    #strategy-status:empty{display:none}
+
+    .section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:12px}
+    .section-head h3{margin:0;font-size:16px}
+    .section-head p{margin:5px 0 0;color:var(--sp-muted);font-size:11px;line-height:1.55}
+    .scope-grid{display:grid;grid-template-columns:minmax(150px,180px) minmax(0,1fr);gap:10px;align-items:end}
+    .scope-controls{display:grid;grid-template-columns:auto minmax(160px,1fr);gap:10px;align-items:end;min-width:0}
+    .scope-actions{flex-wrap:nowrap;gap:6px}
+    .scope-actions .button{min-height:34px;padding:6px 10px;white-space:nowrap}
+    .scope-summary{min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;min-height:34px;padding:6px 10px;border:0;border-radius:8px;background:rgba(3,20,29,.44);font-size:11px;color:var(--sp-muted);overflow-wrap:anywhere}
+    .scope-summary strong{color:var(--sp-text)}
+
+    .steps-panel{padding:12px 14px 10px;margin:0;overflow:hidden}
+    .steps-panel>.section-head{align-items:center;margin-bottom:8px}
+    .add-step-button{border-color:var(--sp-accent);color:var(--sp-accent);background:transparent}
+    .steps-scroll{overflow-x:auto;padding:3px 2px 8px;scrollbar-gutter:stable}
+    .strategy-steps{display:flex;align-items:stretch;gap:26px;min-height:154px}
+    .filter-steps{display:contents}
+    .strategy-step{position:relative;flex:0 0 210px;min-width:0;border:1px solid var(--sp-line-strong);border-radius:14px;background:linear-gradient(150deg,#072e38,#031c25);padding:11px 12px;cursor:pointer}
+    .scope-step{flex-basis:210px;cursor:pointer}.scope-step .step-audit{min-height:36px;margin:8px 0 5px}
+    .scope-card-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.scope-card-actions .button{min-height:30px;padding:5px 7px;font-size:10px}
+    #scope-config-dialog{width:min(760px,calc(100vw - 24px))}.scope-config-grid{display:grid;gap:14px}.scope-config-grid .scope-controls{grid-template-columns:1fr}.scope-config-grid .scope-actions{display:flex;flex-wrap:wrap}
+    .strategy-step[draggable="true"]{cursor:grab}
+    .strategy-step.is-dragging{opacity:.48}
+    .strategy-step.is-selected{border:2px solid var(--sp-accent);padding:10px 11px;background:linear-gradient(150deg,#0a3537,#042026);box-shadow:0 0 0 1px rgba(141,255,51,.18),0 0 12px rgba(141,255,51,.14)}
+    .strategy-step:not(:last-child)::after{content:'›';position:absolute;right:-21px;top:59px;color:var(--sp-cyan);font-size:30px;font-weight:300}
+    .step-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+    .step-name{display:flex;align-items:center;min-width:0}
+    .step-head strong{min-width:0;overflow-wrap:anywhere;font-size:13px}
+    .step-index{color:var(--sp-muted);font-size:10px}
+    .step-number{display:inline-grid;place-items:center;width:22px;height:22px;margin-right:7px;border:1px solid var(--sp-line-strong);border-radius:50%;color:var(--sp-cyan);font-size:11px}
+    .is-selected .step-number{border-color:var(--sp-accent);background:var(--sp-accent);color:var(--sp-accent-ink)}
+    .step-badge{border:1px solid var(--sp-line);border-radius:6px;padding:2px 6px;background:#062832}
+    .step-count{display:flex;align-items:baseline;gap:7px;margin:10px 0 4px;font-variant-numeric:tabular-nums}
+    .step-count span{color:var(--sp-muted);font-size:15px}
+    .step-count strong{color:var(--sp-accent);font-size:24px}
+    .step-audit{min-height:32px;color:var(--sp-muted);font-size:10px;line-height:1.55}
+    .step-actions{justify-content:space-between;margin-top:8px;border-top:1px solid var(--sp-line);padding-top:7px}
+    .step-actions button{min-width:35px;min-height:25px;border:0;background:transparent;color:var(--sp-muted);padding:4px 5px;cursor:pointer;font-size:10px}
+    .step-actions button:hover,.step-actions button:focus-visible{color:var(--sp-accent);outline:1px solid var(--sp-accent);border-radius:4px}
+    .step-actions button:disabled{opacity:.28;cursor:not-allowed}.step-actions [data-delete-step]{color:var(--sp-danger)}
+    .view-step{width:100%;margin-top:6px;min-height:30px}
+    .step-tooltip{position:absolute;z-index:5;left:10px;right:10px;bottom:calc(100% + 7px);display:none;max-height:220px;overflow:auto;border:1px solid var(--sp-line-strong);border-radius:8px;background:#10201e;color:var(--sp-text);padding:9px;font-size:10px;line-height:1.6;white-space:pre-line;box-shadow:0 12px 32px #0009}
+    .strategy-step:hover .step-tooltip,.strategy-step:focus-within .step-tooltip{display:block}
+    .empty-steps{display:grid;place-items:center;min-width:100%;min-height:160px;border:1px dashed var(--sp-line-strong);border-radius:11px;color:var(--sp-muted);font-size:12px}
+    .overview-panel{display:flex;flex-direction:column;min-width:0;padding:16px}
+    .overview-title{padding-bottom:12px;border-bottom:1px solid var(--sp-line)}
+    .overview-flow{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:16px 0;padding:16px 10px;border:1px solid var(--sp-line);border-radius:11px;background:#031b25;text-align:center}
+    .overview-flow div{display:grid;gap:4px}.overview-flow strong{color:var(--sp-accent);font-size:28px;font-variant-numeric:tabular-nums}.overview-flow span{color:var(--sp-muted);font-size:10px}.overview-flow b{color:var(--sp-cyan);font-size:28px;font-weight:400}
+    .overview-metrics{margin:0}.overview-metrics>div{display:flex;align-items:center;justify-content:space-between;padding:13px 2px;border-bottom:1px solid var(--sp-line)}.overview-metrics dt{color:var(--sp-muted);font-size:11px}.overview-metrics dd{margin:0;color:var(--sp-text);font-weight:800;font-variant-numeric:tabular-nums}.overview-metrics>div:last-child dd{color:var(--sp-accent)}
+    .overview-action{width:100%;min-height:44px;margin-top:auto}
+    .results-panel{min-width:0;overflow:hidden}
+    .results-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 17px;border-bottom:1px solid var(--sp-line)}
+    .results-heading{display:flex;align-items:center;gap:8px}
+    .results-toolbar h3{margin:0;font-size:16px}
+    .results-meta{margin:4px 0 0;color:var(--sp-muted);font-size:11px}
+    .results-toolbar>.field{display:flex;align-items:center;gap:8px}.results-toolbar>.field select{width:138px}
+    .table-scroll{overflow:auto;max-height:680px;background:#031922}
+    table{width:100%;min-width:1740px;border-collapse:collapse;font-size:12px}
+    th,td{padding:10px 11px;border-bottom:1px solid rgba(151,204,190,.1);text-align:left;vertical-align:top}
+    th{position:sticky;top:0;z-index:2;background:#062b36;color:#c4d4d8;font-size:11px;white-space:nowrap}
+    thead th:not(:first-child){text-align:center;vertical-align:middle}
+    thead th:not(:first-child) button{width:100%;text-align:center}
+    thead th:first-child{text-align:left}
+    th button{border:0;background:transparent;color:inherit;padding:0;cursor:pointer}
+    th button:hover,th button:focus-visible{color:var(--sp-accent);outline:none}
+    td{color:#d8e4df;background:rgba(3,25,34,.72)}
+    td small{display:block;margin-top:3px;color:var(--sp-muted);line-height:1.45}
+    #result-rows td:not(.stock-cell){text-align:center;vertical-align:middle;font-size:14px;line-height:1.5}
+    #result-rows td:not(.stock-cell) small{font-size:12px;line-height:1.4}
+    .stock-cell{text-align:left;vertical-align:top}
+    .stock-cell strong{display:block;color:var(--sp-text)}
+    .stock-link{color:var(--sp-accent);text-decoration:none}
+    .industry-temperature strong{display:block;white-space:nowrap}.industry-temperature small{white-space:nowrap}
+    .industry-temperature .warming{color:#ff8d82}.industry-temperature .cooling{color:#62d6a1}
+    .swing-chart-link{display:block;width:100%;padding:0;border:0;background:none;color:inherit;text-align:center;font:inherit;cursor:pointer}
+    .swing-chart-link:hover{color:var(--sp-accent);text-decoration:underline;text-underline-offset:3px}.swing-chart-link:focus-visible{outline:2px solid var(--sp-accent);outline-offset:3px;border-radius:4px}
+    .score-good{color:#ff9d93}.score-risk{color:#62d6a1}.unknown{color:var(--sp-muted)}
+    .structure-cell{min-width:220px;max-width:300px;white-space:normal;overflow-wrap:anywhere}
+    .results-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;color:var(--sp-muted);font-size:11px}
+    .pagination button{min-width:34px;min-height:30px}
+    dialog{margin:auto;width:min(860px,calc(100vw - 24px));max-height:calc(100vh - 24px);border:1px solid var(--sp-line-strong);border-radius:14px;background:#0c181f;color:var(--sp-text);padding:0;overflow:hidden}
+    dialog::backdrop{background:rgba(0,0,0,.78)}
+    .dialog-shell{display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-height:calc(100vh - 26px)}
+    .dialog-head,.dialog-foot{padding:14px 16px;border-bottom:1px solid var(--sp-line)}
+    .dialog-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+    .dialog-head h3{margin:0;font-size:17px}.dialog-head p{margin:4px 0 0;color:var(--sp-muted);font-size:11px;line-height:1.55}
+    .dialog-body{min-height:0;overflow:auto;padding:14px 16px}
+    .dialog-foot{border-top:1px solid var(--sp-line);border-bottom:0;display:flex;justify-content:space-between;gap:10px;align-items:center}
+    .dialog-close{border:0;background:transparent;color:var(--sp-muted);cursor:pointer}
+    .condition-add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:12px}
+    #condition-dialog{width:min(1440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);border-color:rgba(34,196,214,.5);border-radius:20px;background:radial-gradient(circle at 18% 0%,rgba(12,76,88,.2),transparent 34%),#031923;box-shadow:0 24px 70px rgba(0,9,16,.72),0 0 0 1px rgba(44,210,221,.08)}
+    #condition-dialog .condition-dialog-shell{max-height:calc(100dvh - 34px)}
+    .condition-dialog-head{min-height:92px;align-items:center;padding:20px 26px;border-bottom-color:rgba(36,190,207,.34);background:rgba(2,25,35,.86)}
+    .dialog-title-lockup,.dialog-title-line,.condition-card-kicker,.condition-builder-title{display:flex;align-items:center}
+    .dialog-title-lockup{min-width:0;gap:18px}.dialog-hero-icon{display:grid;place-items:center;width:48px;height:48px;flex:0 0 auto;border:1px solid rgba(35,205,213,.55);border-radius:12px;background:#07313c;color:#28e6d6;font-size:26px;box-shadow:0 0 18px rgba(38,220,218,.12)}
+    .dialog-title-copy{min-width:0}.dialog-title-line{gap:18px;min-width:0}.dialog-title-line h3{font-size:25px;letter-spacing:-.02em;white-space:nowrap}.dialog-title-line p{margin:0;color:#a7b8c7;font-size:14px;white-space:nowrap}.dialog-title-copy>small{display:block;margin-top:7px;color:#718b98;font-size:11px}.dialog-title-divider{width:1px;height:30px;background:rgba(59,191,207,.42)}
+    .condition-dialog-close{display:grid;place-items:center;width:44px;height:44px;flex:0 0 auto;border-radius:11px;color:#f2f8f9;font-size:30px;line-height:1;transition:background .2s,color .2s}.condition-dialog-close:hover,.condition-dialog-close:focus-visible{background:rgba(41,213,219,.11);color:#62f2e5;outline:none}
+    .condition-dialog-body{display:grid;gap:14px;padding:18px 20px 34px;background:transparent;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:rgba(53,184,199,.6) rgba(2,25,35,.7);overscroll-behavior:contain}
+    .condition-dialog-body::-webkit-scrollbar{width:10px}.condition-dialog-body::-webkit-scrollbar-track{background:rgba(2,25,35,.7)}.condition-dialog-body::-webkit-scrollbar-thumb{border:2px solid rgba(2,25,35,.7);border-radius:8px;background:rgba(53,184,199,.6)}
+    .condition-step-card,.condition-builder-card,.condition-row{border:1px solid rgba(30,174,193,.42);border-radius:16px;background:linear-gradient(110deg,rgba(5,42,53,.9),rgba(3,29,39,.82));box-shadow:inset 0 1px rgba(158,245,244,.025)}
+    .condition-step-card{display:grid;grid-template-columns:auto auto 1px minmax(300px,1fr);align-items:center;gap:20px;padding:16px 20px}.condition-card-kicker{gap:11px;color:#eff8f7;font-size:15px}.condition-card-icon{display:grid;place-items:center;width:32px;height:32px;color:#25e4d5;font-size:21px}.condition-step-badge{border:1px solid rgba(32,190,210,.58);border-radius:10px;background:#052c38;color:#79dce6;padding:9px 14px;font-size:13px}.condition-step-badge b{margin-left:5px;color:#d8fbff;font-size:17px}.condition-step-divider{width:1px;height:42px;background:rgba(50,187,202,.34)}
+    .condition-name-field{display:grid;grid-template-columns:auto minmax(180px,1fr);align-items:center;gap:14px;color:#dbe8ea;font-size:13px;font-weight:650}.condition-name-field span{white-space:nowrap}.condition-name-field i{color:#22ddce;font-style:normal;font-size:18px}.condition-name-field input{width:100%;min-height:48px;border:1px solid rgba(28,166,188,.58);border-radius:11px;background:#021b25;color:#f3f8f8;padding:10px 14px;outline:none}.condition-name-field input:focus{border-color:#34e9df;box-shadow:0 0 0 3px rgba(52,233,223,.1)}
+    .condition-builder-card{display:grid;grid-template-columns:auto minmax(280px,1fr) auto;align-items:end;gap:24px;padding:18px 20px}.condition-builder-title{align-self:center;gap:12px;min-width:180px;color:#f3f8f8;font-size:18px}.condition-picker-field{font-size:12px;color:#9eb0bc}.condition-add-button{min-height:48px;padding-inline:18px}
+    #condition-dialog .dialog-field input,#condition-dialog .dialog-field select{min-height:48px;border-radius:11px;border-color:rgba(28,166,188,.58);background:#021b25;padding:10px 14px;font-size:13px}
+    .condition-list{display:grid;gap:12px}.condition-list>.unknown{margin:0;border:1px dashed rgba(38,170,187,.3);border-radius:14px;padding:22px;text-align:center}
+    .condition-row{display:grid;grid-template-columns:minmax(240px,.7fr) minmax(0,1.5fr) auto;gap:22px;align-items:center;padding:17px 20px}
+    .condition-identity{display:flex;align-items:center;gap:12px;min-width:0}.condition-identity-icon{display:grid;place-items:center;width:34px;height:34px;flex:0 0 auto;border-radius:9px;background:rgba(25,179,194,.09);color:#32e4d6;font-size:19px}.condition-identity strong{display:block;color:#f0f6f6;font-size:15px;line-height:1.35}.condition-identity small{display:block;margin-top:4px;color:#829aa6;font-size:11px}
+    .condition-editor{display:flex;align-items:end;gap:12px;min-width:0}.condition-editor>*{min-width:0}.condition-editor>.condition-inputs{flex:1 1 auto}.condition-editor>.dialog-field{flex:0 1 240px;width:100%}.condition-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.condition-inputs .dialog-field{font-size:11px;color:#93a8b3}
+    .condition-remove{min-height:44px;border-color:transparent;background:transparent;color:#ff7780;padding-inline:12px}.condition-remove:hover,.condition-remove:focus-visible{border-color:rgba(255,119,128,.42);background:rgba(255,119,128,.08);color:#ff9299}
+    .dialog-field{display:grid;gap:7px;color:#c7d6d0;font-size:10px}
+    .multi-options{display:flex;flex-wrap:wrap;gap:7px}.multi-options label{display:flex;align-items:center;gap:5px;border:1px solid rgba(38,171,188,.32);border-radius:8px;padding:7px 9px;color:#a9bcc5;background:#031f29}
+    .condition-dialog-foot{min-height:76px;padding:14px 22px 18px;border-top-color:rgba(36,190,207,.34);background:rgba(2,22,31,.96)}.condition-dialog-foot #condition-dialog-hint{display:flex;align-items:center;gap:8px;color:#9cadb9;font-size:12px}.condition-info-icon{display:grid;place-items:center;width:20px;height:20px;border:1px solid #83aaf5;border-radius:50%;color:#a8c4ff;font-style:normal;font-weight:700}.condition-dialog-foot .button{min-height:44px;padding-inline:20px}.condition-dialog-foot .primary{min-width:150px;background:linear-gradient(135deg,#78ee47,#a0ff5f);border-color:#a0ff5f;color:#071206;font-weight:750;box-shadow:0 7px 22px rgba(125,241,70,.14)}
+    .swing-chart-dialog{width:min(1500px,calc(100vw - 24px));max-height:calc(100vh - 24px);box-sizing:border-box;margin:auto;overflow:auto;border:1px solid rgba(124,224,195,.4);border-radius:12px;background:#0c181f;color:var(--sp-text);padding:16px}
+    .swing-chart-dialog::backdrop{background:rgba(0,0,0,.78)}.swing-chart-dialog h3{margin:0 110px 8px 0;font-size:22px}.swing-chart-dialog .swing-chart-close{float:right;position:static;padding:6px 12px;border:1px solid rgba(124,224,195,.35);border-radius:8px;background:#132521;color:var(--sp-text);font:600 14px/1.3 inherit;cursor:pointer}.swing-chart-dialog .swing-chart-close:focus-visible{outline:2px solid var(--sp-accent);outline-offset:2px}.swing-chart-dialog .price-trend-controls{display:flex;align-items:center;flex-wrap:wrap;gap:0;margin:9px 0}.swing-chart-dialog .price-trend-controls button{padding:6px 12px;border:1px solid rgba(124,224,195,.3);border-right:0;background:#132521;color:var(--sp-text);font:700 13px/1.3 inherit;cursor:pointer}.swing-chart-dialog .price-trend-controls button:first-child{border-radius:7px 0 0 7px}.swing-chart-dialog .price-trend-controls button:last-child{border-right:1px solid rgba(124,224,195,.3);border-radius:0 7px 7px 0}.swing-chart-dialog .price-trend-controls button.is-active{color:var(--sp-accent);background:#1b3029}.swing-chart-dialog .swing-chart-scroll{overflow:hidden;background:#09141a;border:1px solid rgba(124,224,195,.2);border-radius:7px}.swing-chart-dialog #swing-chart-svg{display:block;width:100%;height:min(600px,60vh);min-height:440px}.swing-chart-dialog #swing-chart-macd{display:block;width:100%;height:min(220px,22vh);min-height:150px;border-top:1px solid rgba(124,224,195,.2)}.swing-chart-dialog p{color:var(--sp-muted);font-size:12px;line-height:1.6}
+    @media(max-height:700px){.swing-chart-dialog #swing-chart-svg{height:300px;min-height:300px}.swing-chart-dialog #swing-chart-macd{height:120px;min-height:120px}}
+    @media(max-height:620px){.swing-chart-dialog #swing-chart-svg{height:240px;min-height:240px}.swing-chart-dialog #swing-chart-macd{height:100px;min-height:100px}}
+    .scope-option-list{display:grid;gap:2px}.scope-option{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:9px;align-items:center;padding:9px 3px;border-bottom:1px solid rgba(151,204,190,.09)}
+    .scope-option small{color:var(--sp-muted)}
+    .scope-search{margin-bottom:10px}
+    @media(max-width:900px){#condition-dialog{width:calc(100vw - 20px)}.dialog-title-line{align-items:flex-start;flex-direction:column;gap:4px}.dialog-title-divider{display:none}.dialog-title-line p{white-space:normal}.condition-step-card{grid-template-columns:auto auto}.condition-step-divider{display:none}.condition-name-field{grid-column:1/-1}.condition-builder-card{grid-template-columns:1fr auto}.condition-builder-title{grid-column:1/-1}.condition-row{grid-template-columns:minmax(190px,.7fr) minmax(0,1.3fr)}.condition-editor{align-items:stretch;flex-direction:column}.condition-editor>.dialog-field{flex-basis:auto}.condition-remove{grid-column:2;justify-self:end}.condition-dialog-foot{align-items:flex-start;flex-direction:column}.condition-dialog-foot .dialog-actions{align-self:flex-end}}
+    @media(max-width:620px){#condition-dialog{width:100vw;max-height:100dvh;border-radius:0}.condition-dialog-head{padding:16px}.dialog-hero-icon{width:40px;height:40px}.dialog-title-line h3{font-size:20px}.dialog-title-copy>small{display:none}.condition-dialog-body{padding:12px}.condition-step-card,.condition-builder-card,.condition-row{grid-template-columns:1fr}.condition-name-field{grid-column:auto;grid-template-columns:1fr}.condition-builder-title{grid-column:auto}.condition-remove{grid-column:auto;justify-self:end}.condition-dialog-foot .dialog-actions{width:100%}.condition-dialog-foot .dialog-actions .button{flex:1}}
+    @media(max-width:1100px){.workbench-grid{grid-template-columns:1fr}.overview-panel{display:grid;grid-template-columns:180px minmax(260px,1fr) minmax(240px,1fr);gap:14px;align-items:center}.overview-title{border-bottom:0;padding-bottom:0}.overview-flow{margin:0}.overview-action{margin-top:0}.strategy-pool-page{padding:16px}}
+    @media(max-width:980px){.strategy-toolbar{grid-template-columns:140px 1fr 1fr}.toolbar-actions{grid-column:1/-1;justify-content:flex-end}.results-toolbar{align-items:flex-start;flex-direction:column}}
+    @media(max-width:760px){.assistant-brand span{display:none}.strategy-toolbar{grid-template-columns:1fr 1fr}.strategy-toolbar>.panel-title{grid-column:1/-1}.scope-card{grid-template-columns:1fr}.scope-grid{grid-template-columns:minmax(150px,180px) 1fr}.scope-controls{grid-column:1/-1}.overview-panel{display:flex}.overview-flow{margin:14px 0}.overview-action{margin-top:14px}}
+    @media(max-width:620px){.strategy-toolbar{grid-template-columns:1fr}.strategy-toolbar>.panel-title,.toolbar-actions{grid-column:auto}.toolbar-actions{justify-content:flex-start}.scope-grid{grid-template-columns:1fr}.scope-controls{grid-template-columns:1fr}.scope-actions{flex-wrap:wrap}.condition-row{grid-template-columns:1fr}.condition-inputs{grid-template-columns:1fr}.strategy-step{flex-basis:205px}.strategy-topbar{align-items:flex-start}.results-toolbar{padding:12px}.assistant-brand h1{font-size:22px}}
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+  <header class="topbar"><div><h1>策略池</h1></div><div class="topbar-actions" id="global-nav"></div></header>
+  <div class="strategy-pool-page">
+    <div class="workbench-grid">
+      <div class="config-column">
+        <section class="strategy-toolbar" aria-label="方案管理">
+          <div class="panel-title"><span class="panel-mark" aria-hidden="true">▣</span><h2>选股方案</h2></div>
+          <label class="field">当前方案<select id="strategy-select"><option value="">未命名方案</option></select></label>
+          <label class="field">方案名称<input id="plan-name" maxlength="40" autocomplete="off" placeholder="输入唯一方案名称"></label>
+          <div class="toolbar-actions">
+            <button class="button primary" id="save-plan" type="button">保存</button>
+            <button class="button" id="save-as-plan" type="button">另存为</button>
+            <button class="button danger" id="delete-plan" type="button">删除</button>
+            <button class="button" id="recalculate" type="button">重新计算</button>
+          </div>
+        </section>
+        <p id="strategy-status" role="status" aria-live="polite"></p>
+        <section class="steps-panel" aria-labelledby="steps-title">
+          <div class="section-head"><div class="panel-title"><span class="panel-mark" aria-hidden="true">▽</span><h3 id="steps-title">筛选步骤（共0步）</h3></div><button class="button add-step-button" id="add-step" type="button">＋ 添加步骤</button></div>
+          <div class="steps-scroll"><div class="strategy-steps" id="strategy-steps">
+            <article class="strategy-step scope-step" id="scope-step" tabindex="0" aria-label="方案第一步：股票范围">
+              <div class="step-tooltip" id="scope-step-tooltip">每个方案独立保存自己的大板块、二级行业和概念范围。</div>
+              <div class="step-head"><div class="step-name"><span class="step-number">1</span><strong>股票范围</strong></div><span class="step-index step-badge">固定步骤</span></div>
+              <div class="step-count"><span id="scope-input-count">—</span><span>→</span><strong id="scope-count">—</strong></div>
+              <div class="step-audit" id="scope-step-summary">全部A股 · 行业不限 · 概念不限</div>
+              <div class="scope-card-actions"><button class="button" id="scope-edit" type="button">设置范围</button><button class="button" id="scope-view-results" type="button">查看清单</button></div>
+            </article>
+            <div class="filter-steps" id="filter-steps"></div>
+          </div></div>
+        </section>
+      </div>
+
+      <aside class="overview-panel" aria-labelledby="overview-title">
+        <div class="panel-title overview-title"><span class="panel-mark" aria-hidden="true">↗</span><h2 id="overview-title">筛选概览</h2></div>
+        <div class="overview-flow"><div><strong id="overview-initial">-</strong><span>初始股票数</span></div><b aria-hidden="true">›</b><div><strong id="overview-final">-</strong><span>最终股票数</span></div></div>
+        <dl class="overview-metrics"><div><dt>筛选步骤</dt><dd id="overview-step-count">0</dd></div><div><dt>筛选条件</dt><dd><span id="overview-condition-count">0</span>项</dd></div><div><dt>缩减比例</dt><dd id="overview-reduction">0.00%</dd></div></dl>
+        <button class="button primary overview-action" id="overview-recalculate" type="button">开始选股 / 重新计算</button>
+      </aside>
+    </div>
+
+    <section class="results-panel" aria-labelledby="results-title">
+      <div class="results-toolbar"><div class="results-heading"><span class="panel-mark" aria-hidden="true">▥</span><div><h3 id="results-title">选股结果</h3><p class="results-meta" id="results-meta">请选择步骤下方的“查看清单”。</p></div></div><label class="field">排序<select id="result-sort"><option value="symbol">股票代码</option><option value="price">现价</option><option value="price_percentile_5y">股价五年分位</option><option value="total_market_cap">总市值</option><option value="mrs_score">MRS</option><option value="annual_total">五年健康</option><option value="quarterly_total">当季健康</option><option value="turnover_percentile_1y">换手分位</option><option value="up_down_volume_ratio_20">涨跌量比20</option><option value="up_down_volume_ratio_50">涨跌量比50</option><option value="pe_ttm">PE-TTM</option></select></label></div>
+      <div class="table-scroll"><table><thead><tr><th><button data-sort="symbol">股票</button></th><th><button data-sort="price">现价</button></th><th><button data-sort="price_percentile_5y">股价五年分位</button></th><th><button data-sort="total_market_cap">总市值</button></th><th><button data-sort="mrs_score">MRS</button></th><th><button data-sort="annual_total">五年健康</button></th><th><button data-sort="quarterly_total">当季健康</button></th><th><button data-sort="turnover_percentile_1y">换手分位</button></th><th><button data-sort="up_down_volume_ratio_20">涨跌量比20</button></th><th><button data-sort="up_down_volume_ratio_50">涨跌量比50</button></th><th><button data-sort="pe_ttm">PE-TTM</button></th><th>波峰波谷结构</th><th>二级行业</th><th>行业温度</th></tr></thead><tbody id="result-rows"><tr><td colspan="14" class="unknown">尚未选择步骤。</td></tr></tbody></table></div>
+      <div class="results-foot"><span id="result-page-meta">第 1 / 1 页</span><div class="pagination" id="pagination"></div></div>
+    </section>
+  </div>
+  </main>
+
+  <dialog id="swing-chart-dialog" class="swing-chart-dialog" aria-labelledby="swing-chart-title"><button type="button" class="swing-chart-close" aria-label="关闭波峰波谷K线图">关闭 ×</button><h3 id="swing-chart-title">波峰波谷 · 前复权K线与峰谷证据</h3><p id="swing-chart-meta" role="status">正在读取单股当前最新前复权结构…</p><div class="price-trend-controls" aria-label="图表区间"><button type="button" data-swing-window="20">20日</button><button type="button" data-swing-window="60">60日</button><button type="button" data-swing-window="120">120日</button><button type="button" data-swing-window="250">250日</button><button type="button" data-swing-window="-1">全部</button></div><div class="swing-chart-scroll" hidden><svg id="swing-chart-svg" role="img" aria-label="前复权K线、均线、成交量、RPS及已确认峰谷、候选点"></svg><svg id="swing-chart-macd" role="img" aria-label="MACD DIF DEA及柱状图"></svg></div><p>峰/谷按发生日标记，确认日见标记说明；最近3个确认点突出显示。仅在箱体检验通过时绘制箱体边界。K线、量、MACD来自同日通达信前复权有效日线；RPS缺失日期不补值。滚轮缩放、拖动平移；非实时行情或交易建议。</p></dialog>
+
+  <dialog id="condition-dialog" aria-labelledby="condition-dialog-title"><div class="dialog-shell condition-dialog-shell"><header class="dialog-head condition-dialog-head"><div class="dialog-title-lockup"><span class="dialog-hero-icon" aria-hidden="true">▽</span><div class="dialog-title-copy"><div class="dialog-title-line"><h3 id="condition-dialog-title">添加股票筛选步骤</h3><span class="dialog-title-divider" aria-hidden="true"></span><p>设置本步骤的筛选条件，逐步缩小股票范围</p></div><small>不同条件之间取“且”，同一多选字段内部取“或”。缺失值不通过。</small></div></div><button class="dialog-close condition-dialog-close" data-close="condition-dialog" type="button" aria-label="关闭">×</button></header><div class="dialog-body condition-dialog-body"><section class="condition-step-card"><div class="condition-card-kicker"><span class="condition-card-icon" aria-hidden="true">▱</span><strong>步骤序号</strong></div><span class="condition-step-badge">步骤 <b id="condition-step-index">1</b></span><span class="condition-step-divider" aria-hidden="true"></span><label class="condition-name-field"><span><i aria-hidden="true">✎</i> 步骤名称</span><input id="condition-step-name" maxlength="40"></label></section><section class="condition-builder-card"><div class="condition-builder-title"><span class="condition-card-icon" aria-hidden="true">▽</span><strong>筛选条件</strong></div><label class="dialog-field condition-picker-field">指标/因子<select id="condition-picker" aria-label="选择筛选条件"></select></label><button class="button condition-add-button" id="add-condition" type="button">＋ 添加条件</button></section><div id="condition-rows" class="condition-list"></div></div><footer class="dialog-foot condition-dialog-foot"><span id="condition-dialog-hint"><i class="condition-info-icon" aria-hidden="true">i</i>每步最多 30 个条件。</span><div class="dialog-actions"><button class="button" data-close="condition-dialog" type="button">取消</button><button class="button primary" id="apply-conditions" type="button">✓ 应用条件</button></div></footer></div></dialog>
+
+  <dialog id="scope-config-dialog" aria-labelledby="scope-config-title"><div class="dialog-shell"><header class="dialog-head"><div><h3 id="scope-config-title">设置方案股票范围</h3><p>此范围只属于当前方案；大板块、二级行业与概念之间取交集。</p></div><button class="dialog-close" data-close="scope-config-dialog" type="button">关闭</button></header><div class="dialog-body"><div class="scope-config-grid"><label class="dialog-field">大板块<select id="stock-scope"><option value="all">全部A股</option><option value="csi300">沪深300</option><option value="main_board">沪深主板</option><option value="chinext">创业板</option><option value="star">科创板</option><option value="dual_creative">双创（科创+创业）</option></select></label><div class="scope-controls"><div class="scope-actions"><button class="button" id="industry-scope-open" type="button">选择二级行业</button><button class="button" id="concept-scope-open" type="button">选择概念</button><button class="button" id="clear-scope" type="button">清除行业/概念</button></div><div class="scope-summary" id="scope-summary"><span>二级行业：<strong>不限</strong></span><span>概念：<strong>不限</strong></span></div></div></div></div><footer class="dialog-foot"><span>修改后立即用于当前方案计算</span><div class="dialog-actions"><button class="button primary" id="scope-config-done" type="button">完成</button></div></footer></div></dialog>
+  <dialog id="scope-dialog" aria-labelledby="scope-dialog-title"><div class="dialog-shell"><header class="dialog-head"><div><h3 id="scope-dialog-title">选择范围</h3><p id="scope-dialog-description"></p></div><button class="dialog-close" data-close="scope-dialog" type="button">关闭</button></header><div class="dialog-body"><label class="dialog-field scope-search">搜索<input id="scope-search" type="search" autocomplete="off"></label><div class="scope-option-list" id="scope-options"></div></div><footer class="dialog-foot"><span id="scope-selected-count">已选择0项</span><div class="dialog-actions"><button class="button" id="scope-clear-draft" type="button">清空</button><button class="button primary" id="scope-apply" type="button">应用范围</button></div></footer></div></dialog>
+
+  <script src="/nav.js"></script>
+  <script src="/swing-chart.js?v=20261112-pressure-line-v1"></script>
+  <script src="/price-trend-chart.js?v=20261111-a"></script>
+  <script src="/strategy-pool.js?v=20261128-count-recovery-v6"></script>
+</body>
+</html>

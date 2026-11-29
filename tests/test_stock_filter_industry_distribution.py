@@ -44,6 +44,17 @@ def test_default_sort_is_pe_ttm_and_distribution_uses_all_filtered_rows_before_p
 
     assert result['ok'] and result['sort'] == 'pe_ttm'
     assert [row['symbol'] for row in result['rows']] == ['000002', '000004', '000001', '000003']
+    industry_row = next(row for row in result['rows'] if row['symbol'] == '000001')
+    assert industry_row['industry_temperature'] == 5
+    assert industry_row['industry_temperature_label'] == '极热'
+    assert industry_row['industry_temperature_previous'] == 4
+    assert industry_row['industry_temperature_previous_label'] == '热门'
+    assert industry_row['industry_temperature_change'] == 1
+    assert industry_row['industry_temperature_trend'] == 'warming'
+    assert industry_row['industry_temperature_trend_label'] == '升温'
+    assert industry_row['industry_temperature_previous_gap_days'] == 1
+    assert industry_row['industry_temperature_as_of'] == DAY
+    assert industry_row['industry_temperature_window'] == 10
     distribution = result['industry_distribution']
     assert distribution['total'] == 4
     assert distribution['classified'] == 3

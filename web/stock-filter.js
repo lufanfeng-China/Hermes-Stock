@@ -67,6 +67,46 @@
     }).join(' · ');
   }
 
+  function trimmedUpDownVolumeRatio20Cell(row) {
+    var status = String(row.up_down_volume_ratio_20_status || '');
+    var value = row.up_down_volume_ratio_20;
+    var valid = status === 'ok' && value !== null && value !== undefined && Number.isFinite(Number(value));
+    var labels = {
+      insufficient_history: '样本不足',
+      insufficient_up_days: '上涨日不足',
+      insufficient_down_days: '下跌日不足',
+      zero_trimmed_down_volume: '剔除后无下跌量'
+    };
+    var label = valid ? fixed(value, 2) : (labels[status] || '—');
+    var audit = '前复权截至' + (row.qfq_as_of || '未知') +
+      '｜最近22个有效交易日按收盘价对前收分类；平盘量排除；上涨/下跌各剔除1个最大成交量日' +
+      '｜上涨 ' + (row.up_days_22 == null ? '未知' : row.up_days_22 + '日') +
+      '，原始量 ' + (row.up_volume_sum_22_raw == null ? '未知' : fixed(row.up_volume_sum_22_raw, 0)) +
+      '，剔除 ' + (row.up_volume_max_removed_22 == null ? '未知' : fixed(row.up_volume_max_removed_22, 0)) +
+      '，剩余 ' + (row.up_volume_sum_22_trimmed == null ? '未知' : fixed(row.up_volume_sum_22_trimmed, 0)) +
+      '｜下跌 ' + (row.down_days_22 == null ? '未知' : row.down_days_22 + '日') +
+      '，原始量 ' + (row.down_volume_sum_22_raw == null ? '未知' : fixed(row.down_volume_sum_22_raw, 0)) +
+      '，剔除 ' + (row.down_volume_max_removed_22 == null ? '未知' : fixed(row.down_volume_max_removed_22, 0)) +
+      '，剩余 ' + (row.down_volume_sum_22_trimmed == null ? '未知' : fixed(row.down_volume_sum_22_trimmed, 0)) +
+      '｜平盘 ' + (row.flat_days_22 == null ? '未知' : row.flat_days_22 + '日');
+    return '<span title="' + esc(audit).replace(/"/g, '&quot;') + '">' + label + '</span>';
+  }
+
+  function upDownVolumeRatioCell(row) {
+    var status = String(row.up_down_volume_ratio_50_status || '');
+    var value = row.up_down_volume_ratio_50;
+    var valid = status === 'ok' && value !== null && value !== undefined && Number.isFinite(Number(value));
+    var label = valid ? fixed(value, 2) : status === 'insufficient_history' ? '样本不足' : status === 'no_down_volume' ? '无下跌量' : '—';
+    var audit = '前复权截至' + (row.qfq_as_of || '未知') +
+      '｜最近50个有效交易日按收盘价对前收分类；平盘成交量排除' +
+      '｜上涨 ' + (row.up_days_50 == null ? '未知' : row.up_days_50 + '日') +
+      '，成交量合计 ' + (row.up_volume_sum_50 == null ? '未知' : fixed(row.up_volume_sum_50, 0)) +
+      '｜下跌 ' + (row.down_days_50 == null ? '未知' : row.down_days_50 + '日') +
+      '，成交量合计 ' + (row.down_volume_sum_50 == null ? '未知' : fixed(row.down_volume_sum_50, 0)) +
+      '｜平盘 ' + (row.flat_days_50 == null ? '未知' : row.flat_days_50 + '日');
+    return '<span title="' + esc(audit).replace(/"/g, '&quot;') + '">' + label + '</span>';
+  }
+
   function selectedValues(field) {
     return Array.prototype.slice.call(field && field.selectedOptions || []).map(function (option) { return option.value; });
   }
@@ -888,7 +928,7 @@
 
   function renderRows(data) {
     if (!(data.rows || []).length) {
-      results.innerHTML = '<tr><td colspan="11" class="empty-state">没有符合当前条件的股票。可以放宽区间或点击重置后重新筛选。</td></tr>';
+      results.innerHTML = '<tr><td colspan="13" class="empty-state">没有符合当前条件的股票。可以放宽区间或点击重置后重新筛选。</td></tr>';
       return;
     }
     results.innerHTML = data.rows.map(function (row) {
@@ -905,6 +945,8 @@
         '<td class="num" title="' + esc(basicMarketTitle(row)).replace(/"/g, '&quot;') + '">' + priceCell(row, data.data_as_of) + '</td>' +
         '<td>' + valuationCell(row) + '</td>' +
         '<td class="num">' + turnoverCell(row, data.data_as_of) + '</td>' +
+        '<td class="num">' + trimmedUpDownVolumeRatio20Cell(row) + '</td>' +
+        '<td class="num">' + upDownVolumeRatioCell(row) + '</td>' +
         '<td>' + relativeStrengthCell(row) + '</td>' +
         '<td>' + annualHealthCell(row, data.is_historical) + '</td>' +
         '<td>' + quarterlyHealthCell(row) + '</td>' +
@@ -1012,7 +1054,7 @@
     var percent = Math.max(0, Math.min(100, Number(progress && progress.percent) || 0));
     var stage = progress && progress.stage || '正在准备历史快照';
     status.textContent = '正在生成历史快照：' + stage + '（' + percent + '%），将自动重试。';
-    results.innerHTML = '<tr><td colspan="11" class="empty-state"><div>首次选择该交易日需生成公告日 point-in-time 快照；页面会自动刷新，无需重复点击。</div><progress value="' + percent + '%" max="100"></progress><strong> ' + percent + '%</strong></td></tr>';
+    results.innerHTML = '<tr><td colspan="13" class="empty-state"><div>首次选择该交易日需生成公告日 point-in-time 快照；页面会自动刷新，无需重复点击。</div><progress value="' + percent + '%" max="100"></progress><strong> ' + percent + '%</strong></td></tr>';
     pages.innerHTML = '';
     if (historicalRetryTimer) window.clearTimeout(historicalRetryTimer);
     historicalRetryTimer = window.setTimeout(function () {
@@ -1036,7 +1078,7 @@
     openIndustryDistribution.disabled = true;
     latestIndustryDistribution = null;
     if (industryDistributionDialog.open) industryDistributionDialog.close();
-    results.innerHTML = '<tr><td colspan="11" class="empty-state">正在加载筛选结果…</td></tr>';
+    results.innerHTML = '<tr><td colspan="13" class="empty-state">正在加载筛选结果…</td></tr>';
     pages.innerHTML = '';
     try {
       var response = await fetch('/api/stock-filter?' + requestParams(currentPage).toString());
@@ -1053,7 +1095,7 @@
       matchCount.textContent = '—';
       status.classList.add('error');
       status.textContent = error.message;
-      results.innerHTML = '<tr><td colspan="11" class="empty-state">无法读取筛选结果。请检查数据快照后重试。</td></tr>';
+      results.innerHTML = '<tr><td colspan="13" class="empty-state">无法读取筛选结果。请检查数据快照后重试。</td></tr>';
     }
   }
 

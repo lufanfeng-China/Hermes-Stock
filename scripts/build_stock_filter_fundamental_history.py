@@ -61,7 +61,7 @@ def reusable_snapshot(path: Path, day: str, financial_signature: str | None = No
         return False
     stocks = payload.get('stocks') if isinstance(payload, dict) else None
     return (isinstance(payload, dict)
-            and payload.get('schema_version') == 'stock-filter-fundamental-history-v7'
+            and payload.get('schema_version') == 'stock-filter-fundamental-history-v10'
             and payload.get('as_of_date') == day
             and payload.get('financial_information_cutoff') == day
             and (financial_signature is None

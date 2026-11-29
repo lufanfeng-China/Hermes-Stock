@@ -5,7 +5,9 @@ import json
 import subprocess
 from pathlib import Path
 
-from app.stock_filter_market_snapshot import PRICE_PERCENTILE_MIN_SAMPLES, _price_percentile_5y
+from app.stock_filter_market_snapshot import (PRICE_PERCENTILE_MIN_SAMPLES,
+                                              _price_percentile_3y,
+                                              _price_percentile_5y)
 
 
 def _frame(start: str, days: int, base: float = 10.0) -> pd.DataFrame:
@@ -23,6 +25,24 @@ def test_full_five_year_history_uses_the_five_year_window():
     assert result["price_percentile_5y"] == 100.0
     cutoff = (frame.index[-1] - pd.DateOffset(years=5)).date().isoformat()
     assert result["price_percentile_5y_window_start"] == cutoff
+
+
+def test_full_three_year_history_uses_the_three_year_window():
+    frame = _frame("2021-01-01", 1400)
+    result = _price_percentile_3y(frame)
+    assert result["price_percentile_3y_basis"] == "three_year"
+    assert result["price_percentile_3y"] == 100.0
+    cutoff = (frame.index[-1] - pd.DateOffset(years=3)).date().isoformat()
+    assert result["price_percentile_3y_window_start"] == cutoff
+    assert result["price_percentile_3y_window_end"] == frame.index[-1].date().isoformat()
+
+
+def test_three_year_percentile_uses_listing_history_when_stock_is_younger():
+    frame = _frame("2025-01-02", 300)
+    result = _price_percentile_3y(frame)
+    assert result["price_percentile_3y_basis"] == "since_listing"
+    assert result["price_percentile_3y_sample_count"] == 300
+    assert result["price_percentile_3y_window_start"] == frame.index[0].date().isoformat()
 
 
 def test_short_history_falls_back_to_everything_available():
@@ -71,7 +91,7 @@ def test_short_history_result_labels_use_historical_percentile_without_changing_
     script = Path(__file__).resolve().parents[1] / 'web' / 'stock-filter.js'
     probe = r"""
       const source = require('fs').readFileSync(process.argv[1], 'utf8');
-      const cells = source.slice(source.indexOf('  function priceCell(row) {'), source.indexOf('  function epsRatioCell(row) {'));
+      const cells = source.slice(source.indexOf('  function priceCell(row, day) {'), source.indexOf('  function turnoverCell(row, day) {'));
       const { priceCell, valuationCell } = new Function('fixed', 'esc', cells + '\nreturn { priceCell, valuationCell };')(
         (value, digits) => Number.isFinite(Number(value)) ? Number(value).toFixed(digits == null ? 1 : digits) : '—',
         value => String(value == null ? '—' : value)

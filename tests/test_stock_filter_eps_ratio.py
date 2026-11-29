@@ -95,5 +95,5 @@ def test_filter_note_and_column_are_wired():
     assert "<th>日 / 周 / 月趋势</th>" not in html
     assert "<th>金叉</th>" not in html
     assert "trend_daily_label" not in js and "golden_cross_label" not in js
-    # 筛选条件保留，但结果表删除股价收益比列；空状态与当前11列表格对齐
-    assert 'colspan="11"' in js and 'colspan="10"' not in js and 'colspan="12"' not in js
+    # 筛选条件保留；结果表有两个涨跌量比列，空状态与当前13列表格对齐
+    assert 'colspan="13"' in js and 'colspan="12"' not in js and 'colspan="11"' not in js

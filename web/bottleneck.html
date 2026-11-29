@@ -31,26 +31,12 @@
       display: flex;
       flex-direction: column;
     }
-    /* ── Top Bar ── */
-    .topbar {
-      display: flex; align-items: center; gap: 16px;
-      padding: 10px 20px;
-      background: var(--bg-card);
-      border-bottom: 1px solid var(--border);
-      position: sticky; top: 0; z-index: 100;
+    /* ── Unified navigation + page actions ── */
+    .topbar{width:calc(100% - 48px);max-width:1612px;margin-left:auto;margin-right:auto}
+    .bottleneck-actions {
+      width: calc(100% - 48px); max-width: 1612px; margin: 0 auto 12px;
+      display: flex; justify-content: flex-end; gap: 8px;
     }
-    .topbar .logo { font-size: 20px; font-weight: 700; color: var(--accent); }
-    .topbar nav { display: flex; gap: 4px; margin-left: 24px; }
-    .topbar nav a {
-      color: var(--text-muted); text-decoration: none;
-      padding: 6px 14px; border-radius: 6px; font-size: 14px;
-      transition: all .2s;
-    }
-    .topbar nav a:hover, .topbar nav a.active {
-      color: var(--text); background: var(--bg-card-hover);
-    }
-    .topbar nav a.active { color: var(--accent); }
-    .topbar .actions { margin-left: auto; display: flex; gap: 8px; }
     .btn {
       padding: 8px 18px; border: 1px solid var(--border); border-radius: 6px;
       background: var(--bg-card); color: var(--text); cursor: pointer;
@@ -225,21 +211,13 @@
   </style>
 </head>
 <body>
-  <!-- Top Bar -->
-  <div class="topbar">
-    <span class="logo">🔬 瓶颈股发现</span>
-    <nav>
-      <a href="/">RPS</a>
-            <a href="/stock-realtime-screener.html">实时选股</a>
-      <a href="/watchlist.html">自选股</a>
-      <a href="/data-update.html">数据更新</a>
-      <a href="/bottleneck.html" class="active">瓶颈股发现</a>
-      <a href="/kanban.html">Kanban</a>
-    </nav>
-    <div class="actions">
-      <button class="btn btn-accent2" onclick="toggleHistory()">📋 历史报告</button>
-      <button class="btn btn-primary" onclick="startAuto()">⚡ 一键全自动</button>
-    </div>
+  <header class="topbar">
+    <div><p class="eyebrow">BOTTLENECK DISCOVERY</p><h1>瓶颈股发现</h1></div>
+    <div class="topbar-actions" id="global-nav"></div>
+  </header>
+  <div class="bottleneck-actions">
+    <button class="btn btn-accent2" onclick="toggleHistory()">📋 历史报告</button>
+    <button class="btn btn-primary" onclick="startAuto()">⚡ 一键全自动</button>
   </div>
 
   <!-- Main Layout -->
@@ -320,6 +298,7 @@
     </div>
   </div>
 
+  <script src="/nav.js"></script>
   <script type="module" src="/bottleneck.js?v=20260610-b"></script>
 </body>
 </html>

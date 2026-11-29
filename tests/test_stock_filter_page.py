@@ -244,7 +244,7 @@ class StockFilterPageTest(unittest.TestCase):
         self.assertNotIn("reportReleaseReturnCell", script)
         self.assertNotIn("触发红旗数量（当季）", html)
         self.assertNotIn("redFlagCell", script)
-        self.assertIn('colspan="11"', script)
+        self.assertIn('colspan="13"', script)
         self.assertNotIn('colspan="12"', script)
         self.assertNotIn('colspan="10"', script)
 
@@ -253,7 +253,7 @@ class StockFilterPageTest(unittest.TestCase):
         script = (ROOT / "web" / "stock-filter.js").read_text(encoding="utf-8")
         header = html.split('<table class="filter-table"><thead><tr>', 1)[1].split('</tr></thead>', 1)[0]
         self.assertNotIn('RPS Total', header)
-        self.assertEqual(header.count('<th'), 11)
+        self.assertEqual(header.count('<th'), 13)
         self.assertIn('选择', header)
         self.assertIn('<th>相对大盘强弱</th>', header)
         self.assertNotIn('威科夫事件', header)
@@ -277,10 +277,19 @@ class StockFilterPageTest(unittest.TestCase):
     def test_valuation_sort_options_send_ascending_order(self):
         html = PAGE.read_text(encoding="utf-8")
         script = (ROOT / "web" / "stock-filter.js").read_text(encoding="utf-8")
+        self.assertIn('<option value="total_market_cap" data-order="asc">总市值（升序）</option>', html)
         self.assertIn('<option value="pe_ttm" data-order="asc" selected>PE-TTM（升序）</option>', html)
         self.assertIn('<option value="pe_percentile_5y" data-order="asc">PE五年分位（升序）</option>', html)
         self.assertIn('<option value="price_percentile_5y" data-order="asc">股价5年分位（升序）</option>', html)
         self.assertIn("query.set('order', sort.selectedOptions[0].dataset.order || 'desc');", script)
+
+    def test_three_year_price_percentile_filter_is_available(self):
+        html = (ROOT / "web" / "stock-filter.html").read_text(encoding="utf-8")
+        history = (ROOT / "web" / "stock-filter-history-capabilities.js").read_text(encoding="utf-8")
+        self.assertIn('name="price_percentile_3y_min"', html)
+        self.assertIn('name="price_percentile_3y_max"', html)
+        self.assertIn('股价三年分位（%）', html)
+        self.assertIn("'price_percentile_3y_min', 'price_percentile_3y_max'", history)
 
 
 if __name__ == "__main__":

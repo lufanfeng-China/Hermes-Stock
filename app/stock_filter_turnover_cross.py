@@ -10,8 +10,9 @@ import pandas as pd
 SCHEMA = 'stock-filter-turnover-percentile-v2'
 
 
-def crossing_keys(day: str, final_dir: Path) -> dict[str, dict] | None:
-    """Require today's >75 and all previous 30 market trading days <=75.
+def crossing_keys(day: str, final_dir: Path, *, threshold: float = 75,
+                  lookback: int = 30) -> dict[str, dict] | None:
+    """Require today's percentile > N and all previous M trading days <= N.
 
     None means the dated audit cannot substantiate the request; {} is an
     available audit with no qualifying securities. Never fill missing days.
@@ -26,13 +27,19 @@ def crossing_keys(day: str, final_dir: Path) -> dict[str, dict] | None:
             return None
         path = final / filename
         stat = path.stat()
-        return _crossings(str(path), day, stat.st_size, stat.st_mtime_ns)
-    except (OSError, ValueError, TypeError):
+        threshold_value = float(threshold)
+        lookback_value = int(lookback)
+        if not 0 <= threshold_value <= 100 or lookback_value != lookback or not 1 <= lookback_value <= 250:
+            return None
+        return _crossings(str(path), day, stat.st_size, stat.st_mtime_ns,
+                          threshold_value, lookback_value)
+    except (OSError, ValueError, TypeError, OverflowError):
         return None
 
 
 @lru_cache(maxsize=8)
-def _crossings(path: str, day: str, size: int, mtime_ns: int) -> dict[str, dict] | None:
+def _crossings(path: str, day: str, size: int, mtime_ns: int, threshold: float,
+               lookback: int) -> dict[str, dict] | None:
     try:
         frame = pd.read_parquet(path, columns=['market', 'symbol', 'date', 'rolling_percentile'],
                                 filters=[('date', '<=', day)])
@@ -40,9 +47,9 @@ def _crossings(path: str, day: str, size: int, mtime_ns: int) -> dict[str, dict]
         if day not in dates:
             return None
         end = dates.index(day)
-        if end < 30:
+        if end < lookback:
             return None
-        needed = dates[end - 30:end + 1]
+        needed = dates[end - lookback:end + 1]
         frame = frame[frame['date'].isin(needed)]
         matches = {}
         for (market, symbol), group in frame.groupby(['market', 'symbol'], sort=False):
@@ -52,9 +59,9 @@ def _crossings(path: str, day: str, size: int, mtime_ns: int) -> dict[str, dict]
             values = values.loc[needed]
             if values.isna().any():
                 continue
-            if float(values.iloc[-1]) > 75 and (values.iloc[:-1] <= 75).all():
+            if float(values.iloc[-1]) > threshold and (values.iloc[:-1] <= threshold).all():
                 matches[f'{market}:{symbol}'] = {'cross_date': day,
-                    'previous_30_start': needed[0], 'percentile': float(values.iloc[-1])}
+                    f'previous_{lookback}_start': needed[0], 'percentile': float(values.iloc[-1])}
         return matches
     except (OSError, ValueError, KeyError, ImportError):
         return None

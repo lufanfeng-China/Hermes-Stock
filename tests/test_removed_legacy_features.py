@@ -22,6 +22,8 @@ class RetiredFeatureContractTests(unittest.TestCase):
             "macd-extreme-gc-trend-utils.js",
             "realtime-screener.html",
             "realtime-screener.js",
+            "good-stock-undervaluation.html",
+            "good-stock-undervaluation.js",
         )
         for asset in retired_assets:
             self.assertFalse((WEB / asset).exists(), asset)
@@ -35,6 +37,8 @@ class RetiredFeatureContractTests(unittest.TestCase):
             "macd-extreme-gc",
             "极值金叉",
             "realtime-screener",
+            "good-stock-undervaluation",
+            "好股低估",
         ):
             self.assertNotIn(token, navigation, token)
         for token in (
@@ -45,6 +49,9 @@ class RetiredFeatureContractTests(unittest.TestCase):
             "handle_macd_gc",
             "handle_realtime_screener",
             "from app.search.macd_gc import",
+            'parsed.path == "/api/good-stock-undervaluation"',
+            'parsed.path == "/api/good-stock-undervaluation-list"',
+            "handle_good_stock_undervaluation",
         ):
             self.assertNotIn(token, handler, token)
 

@@ -8,7 +8,8 @@ from datetime import datetime
 from typing import Any
 
 import pandas as pd
-from app.stock_filter_market_snapshot import BASIC_MARKET_FIELDS, PRICE_PERCENTILE_FIELDS, TREND_TEMPLATE_FIELDS
+from app.stock_filter_market_snapshot import (BASIC_MARKET_FIELDS, PRICE_PERCENTILE_FIELDS,
+                                              TREND_TEMPLATE_FIELDS, UP_DOWN_VOLUME_RATIO_FIELDS)
 from app.stock_filter_turnover_snapshot import FIELDS as TURNOVER_PERCENTILE_FIELDS
 
 
@@ -171,13 +172,14 @@ def build_historical_fundamental_snapshot(*, as_of_date: str, period_frames: dic
             'blowup_break_return_5d': market_metrics.get('blowup_break_return_5d'), 'qfq_as_of': market_metrics.get('qfq_as_of'),
             'return_1d': market_metrics.get('return_1d'),
             **{key: market_metrics.get(key) for key in BASIC_MARKET_FIELDS},
+            **{key: market_metrics.get(key) for key in UP_DOWN_VOLUME_RATIO_FIELDS},
             **{key: market_metrics.get(key) for key in PRICE_PERCENTILE_FIELDS},
             **{field: turnover_by_key.get(key, {}).get(field) for field in TURNOVER_PERCENTILE_FIELDS},
             **{key: market_metrics.get(key) for key in TREND_TEMPLATE_FIELDS},
             **pe_by_key.get(key, {}),
             **valuation,
         }
-    return {'schema_version': 'stock-filter-fundamental-history-v7', 'as_of_date': as_of_date,
+    return {'schema_version': 'stock-filter-fundamental-history-v10', 'as_of_date': as_of_date,
             'financial_information_cutoff': as_of_date,
             'revision_policy': 'conservative_current_warehouse_version',
             'valuation_price_basis': 'raw_unadjusted_close', 'stocks': stocks}

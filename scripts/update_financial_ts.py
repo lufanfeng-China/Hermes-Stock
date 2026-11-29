@@ -47,6 +47,10 @@ CHANGE_MANIFEST_FP = PROJECT / "data/derived/manifests/financial_changes_current
 MIN_COMPLETE_PACKAGE_BYTES = 1024
 MIN_FULL_PERIOD_ROWS = 1000
 
+# The update pipeline executes this file by absolute path. In that mode Python
+# places scripts/ (not the project root) on sys.path, so package imports such as
+# scripts.financial_ts_builder would otherwise fail.
+sys.path.insert(0, str(PROJECT))
 sys.path.insert(0, "/home/lufanfeng/.venvs/moontdx-china-stock-data/lib/python3.12/site-packages")
 
 # ── 报告期解析（与 builder 保持一致） ───────────────────────────────────────
@@ -386,6 +390,7 @@ def _record_package_fingerprints(meta: dict, packages: list[Path]) -> None:
         previous = recorded.get(path.name) if isinstance(recorded.get(path.name), dict) else {}
         same_content = previous.get("sha256") == fingerprint["sha256"]
         recorded[path.name] = {
+            **previous,
             **fingerprint,
             "period": parse_period(int(path.stem[-8:])),
             "observed_at": datetime.now(timezone.utc).isoformat(),
@@ -676,7 +681,12 @@ def main():
     if not args.dry_run:
         for item in revised_packages:
             print(f"  整期刷新同名修订包: {item['path'].name}")
-            refresh_results.append(refresh_period_from_package(meta, item["path"]))
+            refresh_results.append(refresh_period_from_package(
+                meta,
+                Path(str(item["path"])),
+                allow_large_deletion=args.allow_large_deletion,
+                preserve_missing_codes=set(args.preserve_missing_code),
+            ))
     updates = detect_updates(meta)
     print(f"\n发现 {len(updates)} 只股票有新财报 (检测耗时 {time.time()-t0:.1f}s)\n")
 

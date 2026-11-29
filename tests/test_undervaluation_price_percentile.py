@@ -80,11 +80,3 @@ class PricePercentileEvidenceTests(unittest.TestCase):
         self.assertEqual("历史分位（2.0年）", row["price_percentile_label"])
         self.assertEqual("available_history", row["price_percentile_scope"])
         self.assertEqual("tdx_export_qfq", row["price_percentile_basis"])
-
-    def test_good_stock_list_renders_auditable_price_percentile_column(self):
-        from pathlib import Path
-
-        js = (Path(__file__).resolve().parent.parent / "web" / "good-stock-undervaluation.js").read_text(encoding="utf-8")
-        self.assertIn("股价分位", js)
-        self.assertIn("r.price_percentile", js)
-        self.assertIn("r.price_percentile_label", js)

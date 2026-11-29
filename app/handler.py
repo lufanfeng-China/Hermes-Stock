@@ -40,9 +40,16 @@ from app.pipeline.task_freshness import task_freshness
 from app.pipeline.task_eta import load_duration_history, task_estimates
 from app.pipeline.runner import start_data_update_job, start_data_update_task, run_full_data_update
 from app.industry.templates import _industry_template_tags, _build_industry_valuation_percentile_payload
+from app.strategy_pool import (StrategyPoolError, StrategyPoolStore,
+                               evaluate_strategy_pool, strategy_pool_capabilities)
 
 
 FINANCIAL_SECTOR_STATUS_DIR = PROJECT_ROOT / "data" / "derived" / "financial_sector" / "update_status"
+STRATEGY_POOL_STORE_PATH = PROJECT_ROOT / "data" / "user" / "strategy_pool_plans.json"
+
+
+def strategy_pool_store() -> StrategyPoolStore:
+    return StrategyPoolStore(STRATEGY_POOL_STORE_PATH)
 
 
 def financial_sector_expected_symbols() -> list[str]:
@@ -99,7 +106,6 @@ from app.search.index import (
 )
 from app.industry.heatmap import DEFAULT_INDUSTRY_LIMIT, industry_heatmap_response
 from app.relative_valuation.service import build_relative_valuation_result
-from app.undervaluation.service import build_current_diagnosis, load_current_diagnosis_list
 from app.valuation.models import (
     calc_intrinsic_value_dcf,
     calc_gordon_growth,
@@ -591,6 +597,7 @@ DATA_UPDATE_TASK_PLAN: list[dict[str, str]] = [
             {'id': 'refresh_industry_membership', 'name': '刷新行业归属（申万二级）', 'desc': '解析通达信 tdxhy.cfg/tdxzs3.cfg，重建行业归属快照与当前表；行业温度、行业指标与筛选页行业列都依赖它，单次数秒，可单独执行/重试'},
         {'id': 'build_stock_filter_qfq_daily', 'name': '重建股票筛选前复权日线', 'desc': '从本地通达信前复权导出重建 OHLCV 日线，供量价预设与行情快照使用'},
             {'id': 'build_stock_filter_market_snapshot', 'name': '构建股票筛选行情快照', 'desc': '将前复权日线预计算为每股收益、换手率、量价信号与周/月趋势，避免筛选页启动时重算全量日线'},
+            {'id': 'build_all_a_equal_weight_index', 'name': '重建全A等权指数', 'desc': '以2020年首个有效交易日为1000点，重建全A每日等权指数、MA20/60、年内回撤、趋势与牛熊环境；独立任务失败会保留旧快照且不阻断MRS、财务与技术数据，可单独重试'},
             {'id': 'build_market_relative_strength', 'name': '重建相对大盘强弱（MRS）', 'desc': '全A每日等权基准，按 4:3:2:1 加权 20/40/60/120 日相对强弱与抗跌度；此前只在命令表执行、计划页缺失，现补齐为可见可单独重试'},
             {'id': 'update_financial_ts', 'name': '更新财报时序库', 'desc': '检测通达信本地财报更新，增量追加到 Parquet 仓库'},
             {'id': 'update_financial_sector_external', 'name': '更新银行/证券外部财报字段', 'desc': '逐股发现巨潮年报、季报和第三支柱报告，提取监管字段并保存90只股票状态；单股失败不阻断其他股票，可在明细中独立重试'},
@@ -686,6 +693,12 @@ class StockDashboardHandler(BaseHTTPRequestHandler):
                                             (params.get('symbol') or [''])[0])
             self.respond_json(HTTPStatus.OK if result['ok'] else HTTPStatus.BAD_REQUEST, result)
             return
+        if parsed.path == "/api/strategy-pool/capabilities":
+            self.handle_strategy_pool_capabilities()
+            return
+        if parsed.path == "/api/strategy-pool/plans":
+            self.handle_strategy_pool_plans()
+            return
         if parsed.path == "/api/stock-filter/scopes":
             self.handle_stock_filter_scopes()
             return
@@ -697,6 +710,9 @@ class StockDashboardHandler(BaseHTTPRequestHandler):
             return
         if parsed.path == "/api/market-relative-strength":
             self.handle_market_relative_strength(parsed.query)
+            return
+        if parsed.path == "/api/all-a-equal-weight-index":
+            self.handle_all_a_equal_weight_index(parsed.query)
             return
         if parsed.path == "/api/wyckoff-observation":
             self.handle_wyckoff_observation(parsed.query)
@@ -751,12 +767,6 @@ class StockDashboardHandler(BaseHTTPRequestHandler):
             return
         if parsed.path == "/api/industry-valuation-percentile":
             self.handle_industry_valuation_percentile(parsed.query)
-            return
-        if parsed.path == "/api/good-stock-undervaluation-list":
-            self.handle_good_stock_undervaluation_list(parsed.query)
-            return
-        if parsed.path == "/api/good-stock-undervaluation":
-            self.handle_good_stock_undervaluation(parsed.query)
             return
         if parsed.path == "/api/relative-valuation":
             self.handle_relative_valuation(parsed.query)
@@ -845,6 +855,15 @@ class StockDashboardHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
+        if parsed.path == "/api/strategy-pool/evaluate":
+            self.handle_strategy_pool_evaluate()
+            return
+        if parsed.path == "/api/strategy-pool/plans/save":
+            self.handle_strategy_pool_save()
+            return
+        if parsed.path == "/api/strategy-pool/plans/delete":
+            self.handle_strategy_pool_delete()
+            return
         if parsed.path == "/api/data-update-run":
             self.handle_data_update_run()
             return
@@ -2137,6 +2156,73 @@ class StockDashboardHandler(BaseHTTPRequestHandler):
                 "error": {"code": "scope_snapshot_unavailable", "message": str(exc)},
             })
 
+    def _strategy_pool_json_body(self) -> dict:
+        content_type = str(self.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+        if content_type != "application/json":
+            raise StrategyPoolError("invalid_content_type", "请求必须使用 application/json", status=415)
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except (TypeError, ValueError) as exc:
+            raise StrategyPoolError("invalid_json", "Content-Length 无效") from exc
+        if length <= 0 or length > 512 * 1024:
+            raise StrategyPoolError("invalid_json", "JSON请求体为空或超过512KB")
+        try:
+            payload = json.loads(self.rfile.read(length).decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise StrategyPoolError("invalid_json", "JSON请求体无法解析") from exc
+        if not isinstance(payload, dict):
+            raise StrategyPoolError("invalid_json", "JSON请求体必须是对象")
+        return payload
+
+    def _respond_strategy_pool_error(self, error: StrategyPoolError) -> None:
+        self.respond_json(HTTPStatus(error.status), {
+            "ok": False, "error": {"code": error.code, "message": error.message},
+        })
+
+    def handle_strategy_pool_capabilities(self) -> None:
+        self.respond_json(HTTPStatus.OK, strategy_pool_capabilities())
+
+    def handle_strategy_pool_plans(self) -> None:
+        try:
+            self.respond_json(HTTPStatus.OK, strategy_pool_store().list_plans())
+        except StrategyPoolError as exc:
+            self._respond_strategy_pool_error(exc)
+
+    def handle_strategy_pool_save(self) -> None:
+        try:
+            body = self._strategy_pool_json_body()
+            created = not bool(str(body.get("id") or "").strip())
+            plan = strategy_pool_store().save(body)
+            self.respond_json(HTTPStatus.CREATED if created else HTTPStatus.OK,
+                              {"ok": True, "plan": plan})
+        except StrategyPoolError as exc:
+            self._respond_strategy_pool_error(exc)
+
+    def handle_strategy_pool_delete(self) -> None:
+        try:
+            body = self._strategy_pool_json_body()
+            plan_id = str(body.get("id") or "").strip()
+            if not plan_id:
+                raise StrategyPoolError("invalid_strategy_pool", "删除方案必须提供ID")
+            deleted = strategy_pool_store().delete(plan_id)
+            self.respond_json(HTTPStatus.OK, {"ok": True, "deleted": deleted})
+        except StrategyPoolError as exc:
+            self._respond_strategy_pool_error(exc)
+
+    def handle_strategy_pool_evaluate(self) -> None:
+        try:
+            result = evaluate_strategy_pool(self._strategy_pool_json_body())
+            if result.get("ok"):
+                status = HTTPStatus.OK
+            else:
+                code = str((result.get("error") or {}).get("code") or "")
+                status = (HTTPStatus.SERVICE_UNAVAILABLE if any(
+                    marker in code for marker in ("unavailable", "stale", "building"))
+                          else HTTPStatus.BAD_REQUEST)
+            self.respond_json(status, result)
+        except StrategyPoolError as exc:
+            self._respond_strategy_pool_error(exc)
+
     def handle_stock_filter(self, query: str) -> None:
         """Return the new independent all-market stock filter response."""
         from app.stock_filter import filter_response
@@ -2159,6 +2245,20 @@ class StockDashboardHandler(BaseHTTPRequestHandler):
             return
         result = stock_response(market, symbol)
         self.respond_json(HTTPStatus.OK if result.get("ok") else HTTPStatus.NOT_FOUND, result)
+
+    def handle_all_a_equal_weight_index(self, query: str) -> None:
+        from app.all_a_equal_weight_index import index_response
+        params = parse_qs(query)
+        result = index_response(
+            (params.get("window") or ["250"])[0],
+            (params.get("scope") or ["all"])[0],
+            (params.get("as_of_date") or [""])[0],
+        )
+        error_code = (result.get("error") or {}).get("code")
+        status = (HTTPStatus.OK if result.get("ok") else
+                  HTTPStatus.BAD_REQUEST if error_code in {"invalid_window", "invalid_scope"} else
+                  HTTPStatus.SERVICE_UNAVAILABLE)
+        self.respond_json(status, result)
 
     def handle_swing_structure(self, query: str) -> None:
         """Latest single-stock QFQ swing; explicit historical dates remain snapshot-backed."""
@@ -3177,29 +3277,6 @@ class StockDashboardHandler(BaseHTTPRequestHandler):
                 HTTPStatus.INTERNAL_SERVER_ERROR,
                 {"ok": False, "error": {"code": "valuation_error", "message": str(exc)}},
             )
-
-    def handle_good_stock_undervaluation_list(self, query: str) -> None:
-        params = parse_qs(query)
-        category = params.get("category", ["has_margin"])[0].strip()
-        try:
-            page, page_size = int(params.get("page", ["1"])[0]), int(params.get("page_size", ["50"])[0])
-        except ValueError:
-            page, page_size = 1, 50
-        filters = {key: params.get(key, [""])[0] for key in ("industry", "momentum", "min_annual_score", "max_industry_pe", "max_industry_ps", "max_history_pe", "max_history_ps")}
-        self.respond_json(HTTPStatus.OK, load_current_diagnosis_list(category, page, page_size, filters))
-
-    def handle_good_stock_undervaluation(self, query: str) -> None:
-        params = parse_qs(query)
-        market = params.get("market", [""])[0].strip().lower()
-        symbol = params.get("symbol", [""])[0].strip()
-        if market not in {"sh", "sz", "bj"} or not symbol.isdigit() or len(symbol) != 6:
-            self.respond_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": {"code": "invalid_params", "message": "market/symbol 参数不合法"}})
-            return
-        try:
-            result = build_current_diagnosis(market, symbol)
-            self.respond_json(HTTPStatus.OK if result.get("ok") else HTTPStatus.NOT_FOUND, result)
-        except Exception as exc:
-            self.respond_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": {"code": "good_stock_undervaluation_error", "message": str(exc)}})
 
     def handle_relative_valuation(self, query: str) -> None:
         params = parse_qs(query)

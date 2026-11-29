@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="内部研究用全A每日等权指数、均线、回撤、趋势与市场广度看板">
+  <title>全A等权</title>
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    :root {
+      --eq-bg: #001820;
+      --eq-bg-deep: #001219;
+      --eq-panel: #00242e;
+      --eq-panel-deep: #001d26;
+      --eq-panel-soft: #032c37;
+      --eq-line: rgba(31, 137, 158, .48);
+      --eq-line-soft: rgba(45, 132, 149, .22);
+      --eq-grid: rgba(75, 143, 157, .18);
+      --eq-text: #e0ecee;
+      --eq-muted: #8ca5ac;
+      --eq-cyan: #2dd9df;
+      --eq-accent: #6de98e;
+      --eq-orange: #f0a400;
+      --eq-up: #f16e78;
+      --eq-down: #33d78a;
+      --eq-risk: #ff7790;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--eq-bg-deep); }
+    body {
+      margin: 0;
+      color: var(--eq-text);
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 16% 0%, rgba(0, 154, 172, .12), transparent 31rem),
+        linear-gradient(180deg, var(--eq-bg) 0%, var(--eq-bg-deep) 100%);
+    }
+    .app-shell { width: 100%; max-width: 1660px; margin: 0 auto; padding: 0 24px 72px; }
+    .topbar { width: 100%; margin: 0; border-bottom: 1px solid var(--eq-line-soft); }
+    .eq-page { padding-top: 14px; }
+    .scope-console { margin:0 0 12px; overflow:hidden; border:1px solid var(--eq-line); border-radius:11px; background:linear-gradient(180deg,rgba(3,42,52,.96),rgba(0,29,38,.96)); box-shadow:inset 0 1px 0 rgba(131,232,231,.04),0 8px 24px rgba(0,13,18,.16); }
+    .scope-console-main { display:flex; align-items:center; gap:18px; padding:12px 14px; border-bottom:1px solid var(--eq-line-soft); }
+    .scope-heading { display:flex; align-items:baseline; gap:10px; flex:0 0 auto; padding-right:18px; border-right:1px solid var(--eq-line-soft); }
+    .scope-toolbar-label { color:#78959c; font-size:10px; font-weight:700; letter-spacing:.12em; white-space:nowrap; }
+    .scope-heading strong { color:#e1edef; font-size:16px; line-height:1; letter-spacing:-.01em; white-space:nowrap; }
+    .scope-buttons { display:flex; flex-wrap:wrap; gap:7px; }
+    .scope-buttons button { min-height:32px; padding:6px 14px; border:1px solid rgba(70,123,136,.58); border-radius:7px; color:#a9bec3; background:#092731; cursor:pointer; font:700 12px/1 system-ui,sans-serif; transition:border-color .18s,background .18s,color .18s,transform .18s; }
+    .scope-buttons button:hover { border-color:var(--eq-cyan); color:#edfafa; }
+    .scope-buttons button:active { transform:translateY(1px); }
+    .scope-buttons button.active { border-color:var(--eq-accent); color:#042b20; background:var(--eq-accent); box-shadow:0 0 14px rgba(109,233,142,.12); }
+    .scope-buttons button:focus-visible { outline:2px solid var(--eq-cyan); outline-offset:2px; }
+    .data-strip { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); margin:0; }
+    .data-stat { min-width:0; padding:10px 14px 11px; border-right:1px solid var(--eq-line-soft); }
+    .data-stat:last-child { border-right:0; }
+    .data-stat small { display:block; margin-bottom:4px; color:#6f8e96; font-size:9px; font-weight:700; letter-spacing:.09em; }
+    .data-stat strong { display:block; overflow:hidden; color:#c8dadd; font-size:12px; font-weight:700; line-height:1.25; text-overflow:ellipsis; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .metric-grid { display: grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap: 12px; }
+    .metric-card, .chart-card, .evidence-card {
+      min-width: 0; border: 1px solid var(--eq-line); border-radius: 11px;
+      background:
+        radial-gradient(circle at 78% 15%, rgba(17, 157, 165, .09), transparent 42%),
+        linear-gradient(180deg, rgba(3, 42, 52, .98), rgba(0, 29, 38, .98));
+      box-shadow: inset 0 1px 0 rgba(131, 232, 231, .035), 0 8px 24px rgba(0, 13, 18, .18);
+    }
+    .metric-card {
+      position: relative; isolation: isolate; overflow: hidden; min-height: 126px; padding: 15px 17px 14px 62px;
+    }
+    .metric-icon, .chart-title-icon {
+      position: absolute; left: 16px; top: 14px; display: grid; place-items: center;
+      width: 32px; height: 32px; border: 1px solid rgba(55, 185, 198, .32); border-radius: 8px;
+      color: var(--eq-cyan); background: linear-gradient(145deg, rgba(8, 70, 81, .92), rgba(3, 45, 56, .92));
+      box-shadow: inset 0 1px 0 rgba(166, 244, 242, .08), 0 0 14px rgba(24, 191, 198, .08);
+    }
+    .metric-icon svg, .chart-title-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .metric-label { display: block; margin: 2px 0 9px; color: #d4e2e5; font-size: 13px; font-weight: 700; }
+    .metric-value-row { position: relative; z-index: 2; display: flex; align-items: baseline; gap: 10px; }
+    .metric-card strong { display: block; font-size: clamp(25px,2.1vw,32px); line-height: 1.05; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
+    .metric-change { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .metric-card p { position: relative; z-index: 2; margin: 9px 0 0; max-width: 82%; color: var(--eq-muted); font-size: 11px; line-height: 1.55; }
+    .tone-up { color: var(--eq-up)!important; }
+    .tone-down { color: var(--eq-down)!important; }
+    .tone-neutral, .tone-cyan { color: var(--eq-cyan)!important; }
+    .metric-card-art { position: absolute; z-index: 1; pointer-events: none; opacity: .54; }
+    .metric-sparkline { right: 10px; bottom: 10px; width: 39%; height: 58%; }
+    .metric-sparkline .area { fill: url(#metric-sparkline-gradient); }
+    .metric-sparkline .line { fill: none; stroke: #26d7dc; stroke-width: 2; }
+    .metric-bear-art { right: 10px; bottom: 9px; width: 34%; height: 68%; opacity: .27; }
+    .metric-bear-art path { fill: url(#bear-gradient); }
+    .metric-wave-art { right: 0; bottom: 0; width: 48%; height: 76%; opacity: .38; }
+    .metric-bars-art { right: 18px; bottom: 19px; display: flex; align-items: end; gap: 5px; width: 74px; height: 55px; opacity: .66; }
+    .metric-bars-art i { display: block; flex: 1; border-radius: 3px 3px 1px 1px; background: linear-gradient(180deg, #39e0df, #0f7589); box-shadow: 0 0 10px rgba(45, 217, 223, .12); }
+    .metric-bars-art i:nth-child(1){height:25%}.metric-bars-art i:nth-child(2){height:39%}.metric-bars-art i:nth-child(3){height:55%}.metric-bars-art i:nth-child(4){height:73%}.metric-bars-art i:nth-child(5){height:96%}
+    .chart-card { margin-top: 13px; overflow: hidden; }
+    .chart-head { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 66px; padding: 12px 15px 12px 62px; border-bottom: 1px solid var(--eq-line-soft); }
+    .chart-title-icon { top: 16px; }
+    .chart-head h2, .evidence-card h2 { margin: 0; color: #dbe9eb; font-size: 16px; line-height: 1.2; }
+    .chart-head p { margin: 5px 0 0; color: var(--eq-muted); font-size: 11px; }
+    .range-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+    .range-buttons button { min-width: 46px; border: 1px solid rgba(70, 123, 136, .48); border-radius: 9px; padding: 6px 10px; color: #a6b9be; background: #092731; cursor: pointer; font: 700 11px/1 system-ui,sans-serif; transition: border-color .18s, background .18s, color .18s, transform .18s; }
+    .range-buttons button:hover { border-color: var(--eq-cyan); color: #e3f2f3; }
+    .range-buttons button:active { transform: translateY(1px); }
+    .range-buttons button:focus-visible { outline: 2px solid var(--eq-cyan); outline-offset: 2px; }
+    .range-buttons button.active { border-color: var(--eq-accent); color: #043a2b; background: var(--eq-accent); box-shadow: 0 0 16px rgba(109, 233, 142, .15); }
+    .history-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; padding: 9px 15px; border-bottom: 1px solid var(--eq-line-soft); background: rgba(0, 25, 33, .42); }
+    .history-date-label { display: inline-flex; align-items: center; gap: 8px; color: #9db3b8; font-size: 12px; font-weight: 700; }
+    .history-date-label input { min-height: 32px; padding: 5px 9px; border: 1px solid rgba(70, 123, 136, .58); border-radius: 8px; color: #dcebed; background: #092731; color-scheme: dark; font: 600 12px/1 system-ui,sans-serif; }
+    .history-date-label input:focus-visible, .reset-latest:focus-visible { outline: 2px solid var(--eq-cyan); outline-offset: 2px; }
+    .reset-latest { min-height: 32px; padding: 5px 11px; border: 1px solid rgba(70, 123, 136, .58); border-radius: 8px; color: #b8ccd0; background: #092731; cursor: pointer; font: 700 11px/1 system-ui,sans-serif; }
+    .reset-latest:hover { border-color: var(--eq-cyan); color: #e3f2f3; }
+    .reset-latest:disabled { cursor: default; opacity: .42; border-color: rgba(70, 123, 136, .35); color: #789097; }
+    .history-step-group { display: inline-flex; align-items: center; gap: 7px; margin-left: 4px; }
+    .history-step-label { color: #9db3b8; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .history-step-input { width: 62px; min-height: 32px; padding: 5px 7px; border: 1px solid rgba(70, 123, 136, .58); border-radius: 8px; color: #dcebed; background: #092731; text-align: center; font: 700 12px/1 system-ui,sans-serif; }
+    .history-step-input:focus-visible, .step-date-button:focus-visible { outline: 2px solid var(--eq-cyan); outline-offset: 2px; }
+    .step-date-button { min-width: 72px; min-height: 32px; padding: 5px 10px; border: 1px solid rgba(70, 123, 136, .58); border-radius: 8px; color: #b8ccd0; background: #092731; cursor: pointer; font: 700 11px/1 system-ui,sans-serif; }
+    .step-date-button:hover { border-color: var(--eq-cyan); color: #e3f2f3; }
+    .step-date-button:disabled { cursor: default; opacity: .38; border-color: rgba(70, 123, 136, .35); color: #789097; }
+    .history-date-status { flex: 1 1 260px; margin: 0; color: var(--eq-muted); font-size: 11px; text-align: right; }
+    .chart-content { padding: 8px 14px 13px; }
+    .legend { display: flex; gap: 16px; margin: 5px 0 6px 45px; color: #9bb0b5; font-size: 11px; }
+    .legend i { display: inline-block; width: 19px; height: 2px; margin-right: 6px; vertical-align: middle; border-radius: 2px; }
+    .legend .future-legend i { height: 10px; border: 1px solid rgba(183, 148, 246, .45); background: rgba(126, 87, 194, .22); }
+    .chart-wrap { position: relative; height: 360px; min-height: 320px; }
+    .drawdown-wrap { height: 132px; margin-top: 6px; }
+    .chart-svg { display: block; width: 100%; height: 100%; border-radius: 7px; background: linear-gradient(180deg, rgba(0, 25, 33, .86), rgba(1, 31, 39, .7)); cursor: crosshair; touch-action: none; }
+    .chart-tooltip { position: fixed; z-index: 40; display: none; min-width: 194px; padding: 9px 11px; pointer-events: none; transform: none; border: 1px solid rgba(45, 217, 223, .48); border-radius: 8px; color: #dcebed; background: rgba(0, 21, 28, .96); box-shadow: 0 12px 30px rgba(0, 8, 12, .42); font-size: 11px; line-height: 1.58; font-variant-numeric: tabular-nums; }
+    .evidence-grid { display: grid; grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr); gap: 13px; margin-top: 13px; }
+    .evidence-card { padding: 15px; }
+    .evidence-heading { position: relative; min-height: 32px; padding-left: 42px; display: flex; align-items: center; }
+    .evidence-heading .metric-icon { left: 0; top: 0; width: 30px; height: 30px; }
+    .regime-list { display: grid; gap: 6px; margin: 11px 0 0; padding: 0; list-style: none; }
+    .regime-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 38px; padding: 7px 10px 7px 13px; border: 1px solid rgba(37, 117, 135, .36); border-radius: 8px; color: #bacbce; background: rgba(0, 26, 34, .6); font-size: 12px; }
+    .regime-list b { min-width: 58px; padding: 4px 9px; border-radius: 999px; text-align: center; font-size: 11px; }
+    .regime-list b.pass { color: #071e17; background: var(--eq-up); }
+    .regime-list b.fail { color: #b9f8d6; background: rgba(19, 111, 75, .54); }
+    .period-table-wrap { overflow-x: auto; margin-top: 10px; }
+    .period-table{width:100%;table-layout:fixed; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .period-table th, .period-table td { padding: 11px 5px; border-bottom: 1px solid rgba(38, 105, 121, .32); text-align: right; white-space: nowrap; }
+    .period-table th { color: #829ba2; font-size: 11px; font-weight: 600; }
+    .period-table th:first-child, .period-table td:first-child { text-align: left; }
+    .period-table td:first-child { color: #dbe7e9; font-weight: 700; }
+    .period-table td:nth-child(2), .period-table td:nth-child(3), .trend-cell { font-weight: 700; }
+    .comparison-card { margin-top:13px; }
+    .comparison-table-wrap { overflow-x:auto; margin-top:10px; }
+    .comparison-table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:12px; font-variant-numeric:tabular-nums; }
+    .comparison-table th, .comparison-table td { padding:10px 8px; border-bottom:1px solid rgba(38,105,121,.32); text-align:right; white-space:nowrap; }
+    .comparison-table th { color:#829ba2; font-size:11px; font-weight:600; }
+    .comparison-table th:first-child, .comparison-table td:first-child { text-align:left; }
+    .comparison-table td:first-child { color:#dbe7e9; font-weight:700; }
+    .comparison-table tr[data-scope] { cursor:pointer; }
+    .comparison-table tr[data-scope]:hover { background:rgba(45,217,223,.045); }
+    .comparison-table tr.active { background:rgba(109,233,142,.07); box-shadow:inset 3px 0 0 var(--eq-accent); }
+    .method { margin-top: 13px; padding: 12px 15px; border: 1px solid var(--eq-line-soft); border-radius: 9px; color: #7f9aa0; background: rgba(0, 27, 35, .58); font-size: 11px; line-height: 1.7; }
+    .status-error { padding: 24px; color: #ff8d9e; text-align: center; }
+    @media (max-width: 1120px) {
+      .data-strip { grid-template-columns:repeat(3,minmax(0,1fr)); }
+      .data-stat:nth-child(3) { border-right:0; }
+      .data-stat:nth-child(-n+3) { border-bottom:1px solid var(--eq-line-soft); }
+    }
+    @media (max-width: 860px) {
+      .app-shell { padding-left: 14px; padding-right: 14px; }
+      .metric-grid, .evidence-grid { grid-template-columns: 1fr; }
+      .chart-head { align-items: flex-start; flex-direction: column; padding-right: 12px; }
+      .range-buttons { justify-content: flex-start; }
+      .chart-wrap { height: 330px; }
+      .metric-card { min-height: 120px; }
+      .history-step-group { width: 100%; margin-left: 0; gap: 6px; }
+      .history-step-input { width: 58px; }
+      .step-date-button { flex: 1; min-width: 0; }
+      .history-date-status { text-align: left; }
+      .scope-console-main { align-items:flex-start; flex-direction:column; gap:10px; }
+      .scope-heading { width:100%; padding:0 0 10px; border-right:0; border-bottom:1px solid var(--eq-line-soft); }
+      .scope-buttons { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); width:100%; }
+      .scope-buttons button { min-width:0; }
+      .data-strip { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .data-stat:nth-child(3) { border-right:1px solid var(--eq-line-soft); }
+      .data-stat:nth-child(2n) { border-right:0; }
+      .data-stat:nth-child(-n+4) { border-bottom:1px solid var(--eq-line-soft); }
+    }
+    @media (prefers-reduced-motion: reduce) { .range-buttons button { transition: none; } }
+  </style>
+</head>
+<body>
+<main class="app-shell">
+  <header class="topbar"><div><p class="eyebrow">ALL-A EQUAL WEIGHT</p><h1>全A等权</h1></div><div class="topbar-actions" id="global-nav"></div></header>
+  <section class="eq-page">
+    <section class="scope-console" aria-label="指数统计范围与数据口径">
+      <div class="scope-console-main">
+        <div class="scope-heading"><span class="scope-toolbar-label">统计范围</span><strong id="scope-current-name">全A等权</strong></div>
+        <div class="scope-buttons" id="scope-buttons" role="group" aria-label="切换全A或板块范围">
+          <button type="button" data-scope="all" class="active" aria-pressed="true">全A</button>
+          <button type="button" data-scope="main" aria-pressed="false">沪深主板</button>
+          <button type="button" data-scope="chinext" aria-pressed="false">创业板</button>
+          <button type="button" data-scope="star" aria-pressed="false">科创板</button>
+          <button type="button" data-scope="bse" aria-pressed="false">北交所</button>
+        </div>
+      </div>
+      <div class="data-strip" id="data-strip">
+        <span class="data-stat"><small>数据日期</small><strong>正在读取</strong></span>
+        <span class="data-stat"><small>加权方式</small><strong>每日等权</strong></span>
+        <span class="data-stat"><small>有效成分</small><strong>—</strong></span>
+        <span class="data-stat"><small>候选总数</small><strong>—</strong></span>
+        <span class="data-stat"><small>覆盖率</small><strong>—</strong></span>
+        <span class="data-stat"><small>指数属性</small><strong>内部研究</strong></span>
+      </div>
+    </section>
+    <section class="metric-grid" aria-label="全A等权核心指标">
+      <article class="metric-card">
+        <span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M7 15l4-4 3 2 5-6"/></svg></span>
+        <span class="metric-label">指数点位 / 当日涨跌</span><div class="metric-value-row"><strong id="metric-index">—</strong><span id="metric-index-change" class="metric-change">—</span></div><p id="metric-index-meta">基期：2020-01-02 = 1000</p>
+        <svg class="metric-card-art metric-sparkline" viewBox="0 0 150 70" aria-hidden="true"><defs><linearGradient id="metric-sparkline-gradient" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2dd9df" stop-opacity=".34"/><stop offset="1" stop-color="#2dd9df" stop-opacity="0"/></linearGradient></defs><path id="metric-sparkline-path" class="area" d="M0 64L0 50L15 43L28 47L42 34L57 39L73 28L88 33L103 18L118 24L133 12L150 16L150 64Z"/><path class="line" d="M0 50L15 43L28 47L42 34L57 39L73 28L88 33L103 18L118 24L133 12L150 16"/></svg>
+      </article>
+      <article class="metric-card">
+        <span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M8 14h3M14 14h2"/></svg></span>
+        <span class="metric-label">年内涨跌幅</span><strong id="metric-ytd">—</strong><p id="metric-ytd-meta">以上年最后交易日为基准</p>
+      </article>
+      <article class="metric-card">
+        <span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4h8v4a4 4 0 0 1-8 0V4ZM10 14h4M12 12v5M8 20h8M8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3"/></svg></span>
+        <span class="metric-label">年内最大回撤</span><strong id="metric-drawdown">—</strong><p id="metric-drawdown-meta">峰值与谷值待加载</p>
+      </article>
+      <article class="metric-card">
+        <span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m4 8 8-4 8 4-8 4-8-4Zm0 4 8 4 8-4M4 16l8 4 8-4"/></svg></span>
+        <span class="metric-label">趋势状态</span><strong id="metric-trend">—</strong><p id="metric-trend-meta">指标：MA20 / MA60 / 五日斜率</p>
+        <svg class="metric-card-art metric-bear-art" viewBox="0 0 120 80" aria-hidden="true"><defs><linearGradient id="bear-gradient" x1="0" x2="1"><stop stop-color="#28d9d8"/><stop offset="1" stop-color="#12677a"/></linearGradient></defs><path d="M17 50c4-12 13-20 25-23 7-10 19-13 29-7 10-5 21-2 27 8l12 5-6 8-10-2-4 20-9 1-3-17-30 2-7 16h-9l2-20-10 15-9-2 2-4Zm61-29 5-10 7 9-4 5Z"/></svg>
+      </article>
+      <article class="metric-card">
+        <span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 4C11 4 6 8 6 14c0 3 2 5 5 5 6 0 9-7 8-15ZM6 20c2-6 6-10 11-13"/></svg></span>
+        <span class="metric-label">牛熊环境</span><strong id="metric-regime">—</strong><p id="metric-regime-meta">多头条件满足：— / 5</p>
+        <svg class="metric-card-art metric-wave-art" viewBox="0 0 180 90" aria-hidden="true"><path d="M0 90V67c25-25 48-12 70-28 24-18 47-8 66-25 13-12 29-13 44-8v84Z" fill="rgba(25,195,119,.22)"/><path d="M0 90V76c30-10 50-1 74-13 30-15 55 2 106-28v55Z" fill="rgba(42,226,142,.2)"/></svg>
+      </article>
+      <article class="metric-card">
+        <span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-4 2-7 6-7s6 3 6 7M14 14c4-1 7 2 7 6"/></svg></span>
+        <span class="metric-label">等权样本与覆盖</span><strong id="metric-coverage">—</strong><p id="metric-coverage-meta">动态RPS可比股票池</p>
+        <div class="metric-card-art metric-bars-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      </article>
+    </section>
+
+    <article class="evidence-card comparison-card">
+      <div class="evidence-heading"><span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19V9M10 19V5M15 19v8M20 19V3"/></svg></span><h2>板块横向对比</h2></div>
+      <div class="comparison-table-wrap"><table class="comparison-table"><thead><tr><th>范围</th><th>20日收益</th><th>60日收益</th><th>年内收益</th><th>站上MA60</th><th>有效/候选</th><th>趋势</th><th>环境</th></tr></thead><tbody id="scope-comparison-body"><tr><td colspan="8">正在加载…</td></tr></tbody></table></div>
+    </article>
+
+    <article class="chart-card">
+      <div class="chart-head">
+        <span class="chart-title-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19V9M10 19V5M15 19v-7M20 19V3"/></svg></span>
+        <div><h2 id="scope-chart-title">全A等权指数走势</h2><p id="scope-chart-description">全A可比股票每日等权收益复合点位，不构造指数OHLC。</p></div>
+        <div class="range-buttons" id="range-buttons"><button data-window="20">20D</button><button data-window="60">60D</button><button data-window="120">120D</button><button data-window="250">250D</button><button data-window="all" class="active">ALL</button></div>
+      </div>
+      <div class="history-toolbar">
+        <label class="history-date-label" for="history-date"><span>历史日期</span><input id="history-date" type="date" aria-describedby="history-date-status"></label>
+        <button id="reset-latest" class="reset-latest" type="button" disabled>回到最新</button>
+        <div class="history-step-group" role="group" aria-label="按交易日间隔移动历史日期">
+          <label class="history-step-label" for="history-step">交易日间隔</label>
+          <input id="history-step" class="history-step-input" type="number" min="1" max="1000" step="1" value="20" inputmode="numeric" aria-label="日期移动间隔，单位为交易日">
+          <button id="step-backward" class="step-date-button" type="button" disabled>← 前移</button>
+          <button id="step-forward" class="step-date-button" type="button" disabled>后移 →</button>
+        </div>
+        <p id="history-date-status" class="history-date-status" aria-live="polite">正在读取可选日期范围…</p>
+      </div>
+      <div class="chart-content">
+        <div class="legend"><span><i style="background:#e7f1ed"></i>指数</span><span><i style="background:#2dd9df"></i>MA20</span><span><i style="background:#f0a400"></i>MA60</span><span class="future-legend"><i></i>观察日后走势</span></div>
+        <div class="chart-wrap"><svg id="index-chart" class="chart-svg" role="img" aria-label="全A等权指数、MA20和MA60走势"></svg><div id="chart-tooltip" class="chart-tooltip"></div></div>
+        <div class="drawdown-wrap"><svg id="drawdown-chart" class="chart-svg" role="img" aria-label="全A等权指数回撤走势"></svg></div>
+      </div>
+    </article>
+
+    <section class="evidence-grid">
+      <article class="evidence-card"><div class="evidence-heading"><span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19V9M10 19V5M15 19v8M20 19V3"/></svg></span><h2>牛熊环境证据</h2></div><ul id="regime-evidence" class="regime-list"><li>正在加载…</li></ul></article>
+      <article class="evidence-card"><div class="evidence-heading"><span class="metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></span><h2>周期表现</h2></div><div class="period-table-wrap"><table class="period-table"><thead><tr><th>周期</th><th>区间收益</th><th>最大回撤</th><th>上涨日占比</th><th>区间方向</th></tr></thead><tbody id="period-body"><tr><td colspan="5">正在加载…</td></tr></tbody></table></div></article>
+    </section>
+    <aside class="method" id="method-note">内部研究指数：保留全A总序列，并对沪深主板、创业板、科创板、北交所分别计算。每日对具备至少250根有效前复权日线的可比股票做等权收益平均，各范围独立校验有效数量、覆盖率及相对过去20日样本稳定性；“有效/候选”披露因历史不足被排除的新股。不是交易所或中证公司发布的官方指数。牛熊环境是内部规则状态，不是未来涨跌预测。历史序列基于当前本地证券清单及可用日线，已退市股票与历史ST状态可能不完整，存在幸存者偏差。</aside>
+  </section>
+</main>
+<script src="/nav.js"></script>
+<script src="/all-a-equal-weight-date.js?v=20261125-6"></script>
+<script src="/all-a-equal-weight.js?v=20261126-2"></script>
+</body>
+</html>

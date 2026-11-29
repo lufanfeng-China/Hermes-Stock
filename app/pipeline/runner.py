@@ -186,6 +186,7 @@ NON_BLOCKING_FINANCIAL_SECTOR_TASKS = {
     'update_financial_sector_external',
     'build_financial_sector_health_snapshot',
 }
+NON_BLOCKING_INDEPENDENT_TASKS = {'build_all_a_equal_weight_index'}
 
 
 def _record_step_result(step):
@@ -253,7 +254,9 @@ def run_full_data_update(progress_callback=None, retry_failed: bool = False) -> 
         try:
             result = _run_data_update_command(step_name, command, progress_callback=progress_callback)
         except (subprocess.SubprocessError, OSError) as exc:
-            if step_name in GOOD_STOCK_TASKS or step_name in NON_BLOCKING_FINANCIAL_SECTOR_TASKS:
+            if (step_name in GOOD_STOCK_TASKS or
+                    step_name in NON_BLOCKING_FINANCIAL_SECTOR_TASKS or
+                    step_name in NON_BLOCKING_INDEPENDENT_TASKS):
                 step = {'name': step_name, 'ok': False, 'returncode': None,
                         'stdout_tail': '', 'stderr_tail': str(exc)}
                 steps.append(step)
@@ -297,7 +300,9 @@ def run_full_data_update(progress_callback=None, retry_failed: bool = False) -> 
             # The peer snapshot is a self-contained financial presentation
             # artifact.  Its failure must stay visible and retryable, but must
             # not stop RPS/MACD technical data maintenance.
-            if step_name in {'build_industry_metric_snapshot', 'build_financial_health_peer_snapshot'} or step_name in NON_BLOCKING_FINANCIAL_SECTOR_TASKS:
+            if (step_name in {'build_industry_metric_snapshot', 'build_financial_health_peer_snapshot'} or
+                    step_name in NON_BLOCKING_FINANCIAL_SECTOR_TASKS or
+                    step_name in NON_BLOCKING_INDEPENDENT_TASKS):
                 continue
             raise DataUpdateStepError(
                 step_name,

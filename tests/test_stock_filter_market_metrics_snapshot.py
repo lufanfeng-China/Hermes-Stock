@@ -4,6 +4,100 @@ import pandas as pd
 
 
 class StockFilterMarketMetricsSnapshotTest(unittest.TestCase):
+    def test_up_down_volume_ratio_20_uses_22_sessions_and_trims_one_max_on_each_side(self):
+        from app.stock_filter_market_snapshot import _trimmed_up_down_volume_ratio_20_metrics
+
+        changes = [1.0] * 12 + [-1.0] * 8 + [0.0] * 2
+        closes = [100.0]
+        for change in changes:
+            closes.append(closes[-1] + change)
+        volumes = [999.0] + list(range(1, 13)) + list(range(1, 9)) + [100.0, 200.0]
+
+        result = _trimmed_up_down_volume_ratio_20_metrics(
+            pd.DataFrame({"close": closes, "volume": volumes})
+        )
+
+        self.assertEqual(result["up_down_volume_ratio_20"], 2.3571)
+        self.assertEqual(result["up_volume_sum_22_raw"], 78.0)
+        self.assertEqual(result["down_volume_sum_22_raw"], 36.0)
+        self.assertEqual(result["up_volume_max_removed_22"], 12.0)
+        self.assertEqual(result["down_volume_max_removed_22"], 8.0)
+        self.assertEqual(result["up_volume_sum_22_trimmed"], 66.0)
+        self.assertEqual(result["down_volume_sum_22_trimmed"], 28.0)
+        self.assertEqual(result["up_days_22"], 12)
+        self.assertEqual(result["down_days_22"], 8)
+        self.assertEqual(result["flat_days_22"], 2)
+        self.assertEqual(result["up_down_volume_ratio_20_status"], "ok")
+
+    def test_up_down_volume_ratio_20_requires_23_bars_and_two_days_per_side(self):
+        from app.stock_filter_market_snapshot import _trimmed_up_down_volume_ratio_20_metrics
+
+        short = _trimmed_up_down_volume_ratio_20_metrics(pd.DataFrame({
+            "close": list(range(1, 23)), "volume": [1.0] * 22,
+        }))
+        one_down_closes = [100.0]
+        for change in [1.0] * 21 + [-1.0]:
+            one_down_closes.append(one_down_closes[-1] + change)
+        one_down = _trimmed_up_down_volume_ratio_20_metrics(pd.DataFrame({
+            "close": one_down_closes, "volume": [1.0] * 23,
+        }))
+
+        self.assertIsNone(short["up_down_volume_ratio_20"])
+        self.assertEqual(short["up_down_volume_ratio_20_status"], "insufficient_history")
+        self.assertIsNone(one_down["up_down_volume_ratio_20"])
+        self.assertEqual(one_down["up_down_volume_ratio_20_status"], "insufficient_down_days")
+
+    def test_up_down_volume_ratio_20_removes_only_one_when_maximum_volumes_tie(self):
+        from app.stock_filter_market_snapshot import _trimmed_up_down_volume_ratio_20_metrics
+
+        changes = [1.0, 1.0] + [-1.0, -1.0] + [0.0] * 18
+        closes = [100.0]
+        for change in changes:
+            closes.append(closes[-1] + change)
+        result = _trimmed_up_down_volume_ratio_20_metrics(pd.DataFrame({
+            "close": closes,
+            "volume": [1.0] + [10.0, 10.0, 5.0, 5.0] + [100.0] * 18,
+        }))
+
+        self.assertEqual(result["up_volume_sum_22_trimmed"], 10.0)
+        self.assertEqual(result["down_volume_sum_22_trimmed"], 5.0)
+        self.assertEqual(result["up_down_volume_ratio_20"], 2.0)
+
+    def test_up_down_volume_ratio_50_uses_close_to_previous_close_and_excludes_flat_days(self):
+        from app.stock_filter_market_snapshot import _up_down_volume_ratio_50_metrics
+
+        changes = [1.0] * 25 + [-1.0] * 20 + [0.0] * 5
+        closes = [100.0]
+        for change in changes:
+            closes.append(closes[-1] + change)
+        volumes = [999.0] + [2.0] * 25 + [1.0] * 20 + [100.0] * 5
+        frame = pd.DataFrame({"close": closes, "volume": volumes})
+
+        result = _up_down_volume_ratio_50_metrics(frame)
+
+        self.assertEqual(result["up_down_volume_ratio_50"], 2.5)
+        self.assertEqual(result["up_volume_sum_50"], 50.0)
+        self.assertEqual(result["down_volume_sum_50"], 20.0)
+        self.assertEqual(result["up_days_50"], 25)
+        self.assertEqual(result["down_days_50"], 20)
+        self.assertEqual(result["flat_days_50"], 5)
+        self.assertEqual(result["up_down_volume_ratio_50_status"], "ok")
+
+    def test_up_down_volume_ratio_50_is_unknown_for_short_history_or_zero_down_volume(self):
+        from app.stock_filter_market_snapshot import _up_down_volume_ratio_50_metrics
+
+        short = _up_down_volume_ratio_50_metrics(pd.DataFrame({
+            "close": list(range(1, 51)), "volume": [1.0] * 50,
+        }))
+        no_down = _up_down_volume_ratio_50_metrics(pd.DataFrame({
+            "close": list(range(1, 52)), "volume": [1.0] * 51,
+        }))
+
+        self.assertIsNone(short["up_down_volume_ratio_50"])
+        self.assertEqual(short["up_down_volume_ratio_50_status"], "insufficient_history")
+        self.assertIsNone(no_down["up_down_volume_ratio_50"])
+        self.assertEqual(no_down["up_down_volume_ratio_50_status"], "no_down_volume")
+
     def test_build_market_metrics_emits_one_record_per_stock_with_qfq_metrics(self):
         from app.stock_filter_market_snapshot import build_market_metrics
 
@@ -20,12 +114,15 @@ class StockFilterMarketMetricsSnapshotTest(unittest.TestCase):
 
         payload = build_market_metrics(frame)
 
-        # v2股价收益比；v3趋势模版；v4均线多头；v5持续天数；v6任意N日涨跌幅；v7原始价涨停事件
-        self.assertEqual(payload["schema_version"], "stock-filter-market-metrics-v7")
+        # v2股价收益比；v3趋势模版；v4均线多头；v5持续天数；v6任意N日涨跌幅；v7原始价涨停事件；v8涨跌量比50；v9去极值涨跌量比20；v10三年股价分位
+        self.assertEqual(payload["schema_version"], "stock-filter-market-metrics-v10")
         self.assertIn("eps_ratio_5y", payload["metrics"]["sh:600001"])
+        self.assertIn("price_percentile_3y", payload["metrics"]["sh:600001"])
         self.assertIn("trend_template_ok", payload["metrics"]["sh:600001"])
         self.assertIn("ma_alignment_duration", payload["metrics"]["sh:600001"])
         self.assertIn("return_close_history", payload["metrics"]["sh:600001"])
+        self.assertIn("up_down_volume_ratio_50", payload["metrics"]["sh:600001"])
+        self.assertIn("up_down_volume_ratio_20", payload["metrics"]["sh:600001"])
         self.assertEqual(payload["stocks"], 2)
         self.assertEqual(payload["metrics"]["sh:600001"]["return_1d"], round((34 / 33 - 1) * 100, 4))
         self.assertEqual(payload["metrics"]["sh:600001"]["turnover_5_sum"], 5.0)

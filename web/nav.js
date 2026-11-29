@@ -3,10 +3,11 @@
   const PAGES = [
     { href: '/stock-analysis.html', label: '股票分析' },
     { href: '/stock-filter.html', label: '股票筛选' },
-    { href: '/good-stock-undervaluation.html', label: '好股低估' },
+    { href: '/strategy-pool.html', label: '策略池' },
     { href: '/financial-report.html', label: '财报分析' },
     { href: '/watchlist.html', label: '自选股' },
     { href: '/concept-temperature.html', label: '概念温度' },
+    { href: '/all-a-equal-weight.html', label: '全A等权' },
     { href: '/bottleneck.html', label: '瓶颈股发现' },
     { href: '/data-update.html', label: '数据更新' },
   ];

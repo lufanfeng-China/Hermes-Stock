@@ -59,11 +59,11 @@ class StockFilterTurnoverPageTest(unittest.TestCase):
         self.assertIn(">换手分位</th>", header)
         self.assertNotIn("一年换手率分位", header)
         self.assertIn("turnoverCell(row, data.data_as_of)", js)
-        self.assertEqual(header.count("<th"), 11)
+        self.assertEqual(header.count("<th"), 13)
         rows = js[js.index('function renderRows('):js.index('function renderIndustryDistribution(')]
-        self.assertEqual(len(re.findall(r'<td[^>]*>', rows[rows.index("return '<tr>'"):])) , 11)
-        self.assertNotIn('colspan="13"', js)
-        self.assertEqual(js.count('colspan="11"'), 4)
+        self.assertEqual(len(re.findall(r'<td[^>]*>', rows[rows.index("return '<tr>'"):])) , 13)
+        self.assertNotIn('colspan="14"', js)
+        self.assertEqual(js.count('colspan="13"'), 4)
         self.assertIn("历史", html)
         self.assertIn("换手率", html)
 
@@ -150,6 +150,13 @@ class StockFilterTurnoverPageTest(unittest.TestCase):
         for part in ("turnover_percentile_1y_min=12.5", "turnover_percentile_1y_max=80",
                      "as_of_date=2026-11-13", "order=desc", "page=2"):
             self.assertIn(part, query)
+
+    def test_custom_first_cross_controls_are_in_the_turnover_filter_group(self):
+        html = HTML.read_text(encoding="utf-8")
+        assert 'name="turnover_percentile_1y_cross_n"' in html
+        assert 'name="turnover_percentile_1y_first_m"' in html
+        assert '分位上穿' in html
+        assert 'M 日内首次' in html
 
 
 if __name__ == "__main__":

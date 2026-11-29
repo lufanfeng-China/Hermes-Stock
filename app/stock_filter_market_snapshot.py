@@ -12,6 +12,19 @@ import numpy as np
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 BASIC_MARKET_FIELDS = ("volume_ratio_5", "ma5", "ma10", "ma20",
                        "ma5_distance_pct", "ma10_distance_pct", "ma20_distance_pct")
+UP_DOWN_VOLUME_RATIO_FIELDS = (
+    "up_down_volume_ratio_20", "up_volume_sum_22_raw", "down_volume_sum_22_raw",
+    "up_volume_max_removed_22", "down_volume_max_removed_22",
+    "up_volume_sum_22_trimmed", "down_volume_sum_22_trimmed",
+    "up_days_22", "down_days_22", "flat_days_22",
+    "up_down_volume_ratio_20_status", "up_down_volume_ratio_20_window",
+    "up_down_volume_ratio_20_trim_count_per_side",
+    "up_down_volume_ratio_20_price_basis", "up_down_volume_ratio_20_flat_policy",
+    "up_down_volume_ratio_50", "up_volume_sum_50", "down_volume_sum_50",
+    "up_days_50", "down_days_50", "flat_days_50",
+    "up_down_volume_ratio_50_status", "up_down_volume_ratio_50_window",
+    "up_down_volume_ratio_50_price_basis", "up_down_volume_ratio_50_flat_policy",
+)
 
 MA_ALIGNMENT_GROUPS = ((5, 10, 20), (10, 20, 30), (10, 30, 60), (20, 60, 120))
 GOLDEN_CROSS_PAIRS = (("5/10", 5, 10), ("10/20", 10, 20), ("20/60", 20, 60))
@@ -107,6 +120,117 @@ def _basic_market_metrics(group: pd.DataFrame) -> dict[str, float | None]:
             if ma > 0:
                 result[f"ma{days}"] = round(ma, 4)
                 result[f"ma{days}_distance_pct"] = round((closes[-1] / ma - 1) * 100, 4)
+    return result
+
+
+def _up_down_volume_ratio_50_metrics(group: pd.DataFrame) -> dict[str, Any]:
+    """Volume on 50 up sessions divided by volume on 50 down sessions.
+
+    Up/down is close versus the previous valid QFQ close.  Flat-session volume
+    is excluded; 51 valid bars are required to classify 50 sessions.
+    """
+    result: dict[str, Any] = {
+        "up_down_volume_ratio_50": None,
+        "up_volume_sum_50": None,
+        "down_volume_sum_50": None,
+        "up_days_50": None,
+        "down_days_50": None,
+        "flat_days_50": None,
+        "up_down_volume_ratio_50_status": "insufficient_history",
+        "up_down_volume_ratio_50_window": 50,
+        "up_down_volume_ratio_50_price_basis": "tdx_export_qfq",
+        "up_down_volume_ratio_50_flat_policy": "excluded",
+    }
+    bars = group[["close", "volume"]].apply(pd.to_numeric, errors="coerce")
+    bars = bars.loc[(bars["close"] > 0) & (bars["volume"] > 0)
+                    & np.isfinite(bars).all(axis=1)]
+    if len(bars) < 51:
+        return result
+    window = bars.tail(51)
+    previous = window["close"].to_numpy()[:-1]
+    current = window["close"].to_numpy()[1:]
+    volumes = window["volume"].to_numpy()[1:]
+    up_mask, down_mask = current > previous, current < previous
+    up_volume = float(volumes[up_mask].sum())
+    down_volume = float(volumes[down_mask].sum())
+    result.update({
+        "up_volume_sum_50": round(up_volume, 4),
+        "down_volume_sum_50": round(down_volume, 4),
+        "up_days_50": int(up_mask.sum()),
+        "down_days_50": int(down_mask.sum()),
+        "flat_days_50": int((current == previous).sum()),
+    })
+    if down_volume <= 0:
+        result["up_down_volume_ratio_50_status"] = "no_down_volume"
+        return result
+    result["up_down_volume_ratio_50"] = round(up_volume / down_volume, 4)
+    result["up_down_volume_ratio_50_status"] = "ok"
+    return result
+
+
+def _trimmed_up_down_volume_ratio_20_metrics(group: pd.DataFrame) -> dict[str, Any]:
+    """Compute a 22-session up/down volume ratio after trimming one max each.
+
+    Twenty-two classified sessions require 23 valid QFQ close/volume bars.
+    Flat-session volume is excluded.  Exactly one largest up-session volume and
+    one largest down-session volume are subtracted, including when maxima tie.
+    """
+    result: dict[str, Any] = {
+        "up_down_volume_ratio_20": None,
+        "up_volume_sum_22_raw": None,
+        "down_volume_sum_22_raw": None,
+        "up_volume_max_removed_22": None,
+        "down_volume_max_removed_22": None,
+        "up_volume_sum_22_trimmed": None,
+        "down_volume_sum_22_trimmed": None,
+        "up_days_22": None,
+        "down_days_22": None,
+        "flat_days_22": None,
+        "up_down_volume_ratio_20_status": "insufficient_history",
+        "up_down_volume_ratio_20_window": 22,
+        "up_down_volume_ratio_20_trim_count_per_side": 1,
+        "up_down_volume_ratio_20_price_basis": "tdx_export_qfq",
+        "up_down_volume_ratio_20_flat_policy": "excluded",
+    }
+    bars = group[["close", "volume"]].apply(pd.to_numeric, errors="coerce")
+    bars = bars.loc[(bars["close"] > 0) & (bars["volume"] > 0)
+                    & np.isfinite(bars).all(axis=1)]
+    if len(bars) < 23:
+        return result
+    window = bars.tail(23)
+    previous = window["close"].to_numpy()[:-1]
+    current = window["close"].to_numpy()[1:]
+    volumes = window["volume"].to_numpy()[1:]
+    up_volumes = volumes[current > previous]
+    down_volumes = volumes[current < previous]
+    result.update({
+        "up_volume_sum_22_raw": round(float(up_volumes.sum()), 4),
+        "down_volume_sum_22_raw": round(float(down_volumes.sum()), 4),
+        "up_days_22": int(len(up_volumes)),
+        "down_days_22": int(len(down_volumes)),
+        "flat_days_22": int((current == previous).sum()),
+    })
+    if len(up_volumes) < 2:
+        result["up_down_volume_ratio_20_status"] = "insufficient_up_days"
+        return result
+    if len(down_volumes) < 2:
+        result["up_down_volume_ratio_20_status"] = "insufficient_down_days"
+        return result
+    up_max = float(up_volumes.max())
+    down_max = float(down_volumes.max())
+    up_trimmed = float(up_volumes.sum()) - up_max
+    down_trimmed = float(down_volumes.sum()) - down_max
+    result.update({
+        "up_volume_max_removed_22": round(up_max, 4),
+        "down_volume_max_removed_22": round(down_max, 4),
+        "up_volume_sum_22_trimmed": round(up_trimmed, 4),
+        "down_volume_sum_22_trimmed": round(down_trimmed, 4),
+    })
+    if down_trimmed <= 0:
+        result["up_down_volume_ratio_20_status"] = "zero_trimmed_down_volume"
+        return result
+    result["up_down_volume_ratio_20"] = round(up_trimmed / down_trimmed, 4)
+    result["up_down_volume_ratio_20_status"] = "ok"
     return result
 
 
@@ -309,13 +433,21 @@ def _blowup_break_metrics(group: pd.DataFrame) -> dict[str, Any]:
     }
 
 
-PRICE_PERCENTILE_FIELDS = (
+PRICE_PERCENTILE_5Y_FIELDS = (
     "price_percentile_5y", "price_basis", "price_percentile_5y_as_of",
     "price_percentile_5y_window_start", "price_percentile_5y_window_end",
     "price_percentile_5y_sample_count", "price_percentile_5y_first_valid_date",
     # five_year = 完整五年窗口；since_listing = 上市不足五年，按上市以来全部历史
     "price_percentile_5y_basis",
 )
+PRICE_PERCENTILE_3Y_FIELDS = (
+    "price_percentile_3y", "price_percentile_3y_as_of",
+    "price_percentile_3y_window_start", "price_percentile_3y_window_end",
+    "price_percentile_3y_sample_count", "price_percentile_3y_first_valid_date",
+    # three_year = 完整三年窗口；since_listing = 上市不足三年，按上市以来全部历史
+    "price_percentile_3y_basis",
+)
+PRICE_PERCENTILE_FIELDS = PRICE_PERCENTILE_5Y_FIELDS + PRICE_PERCENTILE_3Y_FIELDS
 
 # 分位至少要有 60 个交易日样本，否则样本太小、分位没有意义。
 PRICE_PERCENTILE_MIN_SAMPLES = 60
@@ -374,43 +506,52 @@ def _eps_ratio_fields(eps_info: dict[str, Any] | None, price: float | None) -> d
     return result
 
 
-def _price_percentile_5y(group: pd.DataFrame) -> dict[str, Any]:
-    """Empirical price rank; five years when available, listing history otherwise.
-
-    Never falls back to raw prices.  A stock listed three years ago still gets a
-    percentile — computed over everything it has traded — because refusing to score
-    it told the page nothing while hiding a third of the market.
-    """
+def _price_percentile(group: pd.DataFrame, *, years: int) -> dict[str, Any]:
+    """Empirical QFQ price rank over N years, or all listing history when shorter."""
     import numpy as np
 
+    prefix = f"price_percentile_{years}y"
+    fields = PRICE_PERCENTILE_5Y_FIELDS if years == 5 else PRICE_PERCENTILE_3Y_FIELDS
+    full_basis = "five_year" if years == 5 else "three_year"
     closes = pd.to_numeric(group["close"], errors="coerce")
     valid = closes[(closes > 0) & np.isfinite(closes) & closes.index.notna()]
-    result = dict.fromkeys(PRICE_PERCENTILE_FIELDS)
-    result.update(price_basis="tdx_export_qfq", price_percentile_5y_sample_count=0)
+    result: dict[str, Any] = dict.fromkeys(fields)
+    result.update(price_basis="tdx_export_qfq")
+    result[f"{prefix}_sample_count"] = 0
     if valid.empty:
         return result
     as_of = valid.index[-1]
-    cutoff = as_of - pd.DateOffset(years=5)
-    five_year = valid.loc[(valid.index >= cutoff) & (valid.index <= as_of)]
+    cutoff = as_of - pd.DateOffset(years=years)
+    full_window = valid.loc[(valid.index >= cutoff) & (valid.index <= as_of)]
     has_full_history = bool(valid.index[0] <= cutoff)
 
-    if has_full_history and len(five_year) >= PRICE_PERCENTILE_MIN_SAMPLES:
-        window, basis, window_start = five_year, "five_year", str(cutoff.date())
+    if has_full_history and len(full_window) >= PRICE_PERCENTILE_MIN_SAMPLES:
+        window, basis, window_start = full_window, full_basis, str(cutoff.date())
     else:
-        # 上市不足五年：用上市以来全部历史，并标明口径，避免被当成五年分位比较。
+        # 上市不足指定年数：使用上市以来全部历史，并明确披露口径。
         window, basis, window_start = valid, "since_listing", str(valid.index[0].date())
 
     result.update({
-        "price_percentile_5y_as_of": str(as_of.date()),
-        "price_percentile_5y_window_start": window_start,
-        "price_percentile_5y_window_end": str(as_of.date()),
-        "price_percentile_5y_first_valid_date": str(valid.index[0].date()),
-        "price_percentile_5y_sample_count": int(len(window)),
-        "price_percentile_5y_basis": basis,
+        f"{prefix}_as_of": str(as_of.date()),
+        f"{prefix}_window_start": window_start,
+        f"{prefix}_window_end": str(as_of.date()),
+        f"{prefix}_first_valid_date": str(valid.index[0].date()),
+        f"{prefix}_sample_count": int(len(window)),
+        f"{prefix}_basis": basis,
     })
     if len(window) >= PRICE_PERCENTILE_MIN_SAMPLES:
-        result["price_percentile_5y"] = round(float((window <= valid.iloc[-1]).sum()) / len(window) * 100, 1)
+        result[prefix] = round(float((window <= valid.iloc[-1]).sum()) / len(window) * 100, 1)
     return result
+
+
+def _price_percentile_5y(group: pd.DataFrame) -> dict[str, Any]:
+    """Five-year empirical price rank; listing history when shorter."""
+    return _price_percentile(group, years=5)
+
+
+def _price_percentile_3y(group: pd.DataFrame) -> dict[str, Any]:
+    """Three-year empirical price rank; listing history when shorter."""
+    return _price_percentile(group, years=3)
 
 
 _RAW_DAY_RECORD = struct.Struct('<IIIIIfII')
@@ -547,12 +688,15 @@ def build_market_metrics(frame: pd.DataFrame, *, on_progress: Callable[[int, int
                                 "return_close_history": [round(float(value), 4) for value in close[-251:]]}
         item.update((raw_limit_up or {}).get(f'{market}:{symbol}') or _limit_up_empty('not_built'))
         item.update(_basic_market_metrics(group))
+        item.update(_trimmed_up_down_volume_ratio_20_metrics(group))
+        item.update(_up_down_volume_ratio_50_metrics(group))
         item.update(_golden_cross_metrics(close))
         item.update(_macd_cross_metrics(close))
         item.update(_ma_alignment_metrics(close))
         item.update(_blowup_break_metrics(group))
         item.update(_trend_template_metrics(group))
         item.update(_price_percentile_5y(group))
+        item.update(_price_percentile_3y(group))
         item.update(_eps_ratio_fields(eps_map.get(symbol), close[-1] if close else None))
         for days in (1, 5, 20):
             item[f"return_{days}d"] = round((close[-1] / close[-1-days] - 1) * 100, 4) if len(close) > days and close[-1-days] else None
@@ -572,4 +716,4 @@ def build_market_metrics(frame: pd.DataFrame, *, on_progress: Callable[[int, int
         metrics[f"{market}:{symbol}"] = item
         if on_progress is not None and (completed == total_groups or completed % 50 == 0):
             on_progress(completed, total_groups)
-    return {"schema_version": "stock-filter-market-metrics-v7", "stocks": len(metrics), "metrics": metrics}
+    return {"schema_version": "stock-filter-market-metrics-v10", "stocks": len(metrics), "metrics": metrics}

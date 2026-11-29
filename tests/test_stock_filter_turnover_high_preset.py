@@ -36,6 +36,16 @@ def test_first_cross_is_only_on_signal_day_and_requires_all_prior_30_trading_day
     assert crossing_keys(days[-2], tmp_path) == {'sz:000001': {'cross_date': days[-2], 'previous_30_start': days[0], 'percentile': 80.0}}
 
 
+def test_first_cross_accepts_custom_threshold_and_trading_day_lookback(tmp_path):
+    from app.stock_filter_turnover_cross import crossing_keys
+    days = fixture(tmp_path)
+    assert crossing_keys(days[-1], tmp_path, threshold=75, lookback=5) == {
+        'sz:000002': {'cross_date': days[-1], 'previous_5_start': days[-6], 'percentile': 75.01},
+        'sz:000003': {'cross_date': days[-1], 'previous_5_start': days[-6], 'percentile': 90.0},
+        'sz:000004': {'cross_date': days[-1], 'previous_5_start': days[-6], 'percentile': 88.0},
+    }
+
+
 def test_invalid_or_insufficient_audit_never_falls_back_to_current_values(tmp_path):
     from app.stock_filter_turnover_cross import crossing_keys
     days = fixture(tmp_path)
@@ -79,6 +89,24 @@ def test_turnover_high_requires_positive_under_twenty_percent_5d_qfq_gain(tmp_pa
         # The new gate belongs to this preset only, not the general market filter.
         result = filter_response({'as_of_date': [days[-1]]})
         assert result['ok'] and result['total_matched'] == 1
+
+
+def test_custom_first_cross_filters_before_pagination_without_preset_price_gate(tmp_path):
+    days = fixture(tmp_path)
+    values = {'000001': 80.0, '000002': 75.01, '000003': 90.0, '000004': 88.0}
+    stocks = [{'market': 'sz', 'symbol': symbol, 'stock_name': symbol,
+               'annual_dimensions': {}, 'quarterly_dimensions': {}, 'rps_total': 100,
+               'turnover_percentile_1y': value, 'turnover_percentile_1y_as_of': days[-1]}
+              for symbol, value in values.items()]
+    with patch('app.stock_filter._historical_universe', return_value=(stocks, days[-1])), \
+         patch('app.stock_filter.TURNOVER_PERCENTILE_SNAPSHOT', tmp_path / 'stock_filter_turnover_percentile_current.json'):
+        response = filter_response({
+            'as_of_date': [days[-1]],
+            'turnover_percentile_1y_cross_n': ['75'],
+            'turnover_percentile_1y_first_m': ['5'],
+        })
+    assert response['ok'] and response['total_matched'] == 3
+    assert response['rows'][0]['turnover_percentile_1y_first_cross']['previous_5_start'] == days[-6]
 
 
 def test_turnover_high_button_explains_strict_day_and_30_trading_day_history():
