@@ -19,7 +19,7 @@ def test_strategy_pool_page_has_auditable_workbench_contract() -> None:
         assert token in html
     for heading in ("股票", "现价", "MRS", "五年健康", "当季健康", "换手分位", "PE-TTM", "波峰波谷结构", "二级行业"):
         assert heading in html
-    assert "strategy-pool.js?v=20261128-count-recovery-v6" in html
+    assert "strategy-pool.js?v=20261130-evaluation-queue-v1" in html
 
 
 def test_strategy_pool_removes_only_screenshot_marked_copy() -> None:
@@ -124,6 +124,19 @@ def test_recalculation_errors_are_visible_and_drafts_stay_bound_to_saved_plans()
     assert "setStatus('存在未完成的筛选步骤" in script
     assert "计算完成：" in script
     assert "草稿条件已过期或不兼容" in script
+
+
+def test_strategy_evaluation_coalesces_changes_and_preserves_last_success_on_error() -> None:
+    script = JS_PATH.read_text(encoding="utf-8")
+    assert "evaluationRunning: false" in script
+    assert "evaluationQueued: false" in script
+    assert "条件已更新，当前计算完成后将自动重算" in script
+    assert "async function runEvaluationLoop()" in script
+    assert "setEvaluationBusy(true)" in script
+    assert "setEvaluationBusy(false)" in script
+    evaluate_block = script.split("async function runEvaluationLoop()", 1)[1].split("function financialCell", 1)[0]
+    assert "state.evaluation = null" not in evaluate_block
+    assert "已保留上次成功结果" in evaluate_block
 
 
 def test_strategy_pool_uses_reference_workbench_layout_and_live_overview() -> None:

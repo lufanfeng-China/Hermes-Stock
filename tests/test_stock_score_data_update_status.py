@@ -160,6 +160,7 @@ class StockScoreDataUpdateStatusContractTests(unittest.TestCase):
                 "build_concept_temperature",
                 "build_industry_temperature",
                 "build_wyckoff_snapshot",
+                "build_all_a_equal_weight_index",
             ],
             [name for name, _ in commands],
         )

@@ -15,6 +15,8 @@ DATA_UPDATE_JOB_STATE: dict[str, object] = {
     # Per-task state is retained across independent runs; never infer that a
     # single successful task means every other task has completed.
     'task_states': {},
+    # Latest status for each independently triggered sequence.
+    'sequence_states': {},
 }
 
 

@@ -35,10 +35,20 @@ from app.pipeline.state import (
     _update_data_update_job_state, _append_data_update_job_output,
     _record_data_update_progress, DataUpdateStepError, _format_timestamp,
 )
-from app.pipeline.commands import _latest_trading_day_for_refresh
+from app.pipeline.commands import (
+    _data_update_commands,
+    _latest_trading_day_for_refresh,
+    DATA_UPDATE_SEQUENCES,
+    data_update_task_specs,
+)
 from app.pipeline.task_freshness import task_freshness
 from app.pipeline.task_eta import load_duration_history, task_estimates
-from app.pipeline.runner import start_data_update_job, start_data_update_task, run_full_data_update
+from app.pipeline.runner import (
+    start_data_update_job,
+    start_data_update_task,
+    start_data_update_sequence,
+    run_full_data_update,
+)
 from app.industry.templates import _industry_template_tags, _build_industry_valuation_percentile_payload
 from app.strategy_pool import (StrategyPoolError, StrategyPoolStore,
                                evaluate_strategy_pool, strategy_pool_capabilities)
@@ -592,32 +602,14 @@ def _compute_returns(rows: list, current_period: str) -> None:
         row["return_pct"] = pct
 
 
-DATA_UPDATE_TASK_PLAN: list[dict[str, str]] = [
-            {'id': 'sync_tdx_qfq_exports', 'name': '接入并核验前复权日K线', 'desc': '读取通达信 T0002/export 前复权日线，写入覆盖范围审计清单；不改写通达信源文件'},
-            {'id': 'refresh_industry_membership', 'name': '刷新行业归属（申万二级）', 'desc': '解析通达信 tdxhy.cfg/tdxzs3.cfg，重建行业归属快照与当前表；行业温度、行业指标与筛选页行业列都依赖它，单次数秒，可单独执行/重试'},
-        {'id': 'build_stock_filter_qfq_daily', 'name': '重建股票筛选前复权日线', 'desc': '从本地通达信前复权导出重建 OHLCV 日线，供量价预设与行情快照使用'},
-            {'id': 'build_stock_filter_market_snapshot', 'name': '构建股票筛选行情快照', 'desc': '将前复权日线预计算为每股收益、换手率、量价信号与周/月趋势，避免筛选页启动时重算全量日线'},
-            {'id': 'build_all_a_equal_weight_index', 'name': '重建全A等权指数', 'desc': '以2020年首个有效交易日为1000点，重建全A每日等权指数、MA20/60、年内回撤、趋势与牛熊环境；独立任务失败会保留旧快照且不阻断MRS、财务与技术数据，可单独重试'},
-            {'id': 'build_market_relative_strength', 'name': '重建相对大盘强弱（MRS）', 'desc': '全A每日等权基准，按 4:3:2:1 加权 20/40/60/120 日相对强弱与抗跌度；此前只在命令表执行、计划页缺失，现补齐为可见可单独重试'},
-            {'id': 'update_financial_ts', 'name': '更新财报时序库', 'desc': '检测通达信本地财报更新，增量追加到 Parquet 仓库'},
-            {'id': 'update_financial_sector_external', 'name': '更新银行/证券外部财报字段', 'desc': '逐股发现巨潮年报、季报和第三支柱报告，提取监管字段并保存90只股票状态；单股失败不阻断其他股票，可在明细中独立重试'},
-            {'id': 'build_financial_sector_health_snapshot', 'name': '构建银行/证券专用健康快照', 'desc': '合并五年通达信财报与已验证监管证据，生成银行/证券独立年度分和每股最新季报分；证据不足不出分'},
-            {'id': 'build_strict_financial_health_snapshot', 'name': '重建股票筛选季报快照', 'desc': '每只股票取自己最近一期已披露季报（三季报优先，缺失则往前找），供当季健康展示与筛选'}, {'id': 'build_financial_health_peer_snapshot', 'name': '增量更新行业财务健康度快照', 'desc': '只重算本次新增或修订财报涉及的股票；失败可独立重试且不阻断技术数据更新'},
-            {'id': 'build_financial_snapshot', 'name': '构建财务快照', 'desc': '基于最新财报生成全市场六维评分快照'},
-            {'id': 'build_industry_metric_snapshot', 'name': '构建行业财务指标同业快照', 'desc': '发布二级行业同业指标分区快照；失败不阻断 RPS/MACD 技术数据更新'},
-            {'id': 'build_industry_relative_valuation_snapshot', 'name': '构建行业估值快照', 'desc': '逐行业计算 PE/PS 经验分位，覆盖 127 个二级行业'},
-            {'id': 'build_good_stock_financial_snapshot', 'name': '构建好股低估专用财报快照', 'desc': '使用本地财报时序库，逐股最新已披露季度 + 年度五年；不替换严格同周期排名文件，可独立执行/重试'},
-            {'id': 'build_good_stock_undervaluation_current', 'name': '构建好股低估诊断快照', 'desc': '依赖本地前复权行情、好股专用财报、行业估值；独立原子发布，失败保留旧版且不阻断技术更新'},
-            {'id': 'refresh_rps_daily', 'name': '刷新 RPS 数据', 'desc': '仅使用 QFQ 数据计算全市场截面 RPS，并原子更新历史/当前快照；QFQ 未覆盖原始日线最新日时拒绝更新'},
-            {'id': 'build_stock_filter_pe_percentile_snapshot', 'name': '构建个股 PE-TTM 五年分位', 'desc': '在原始日线、前复权行情和财报更新后计算全市场每日 PE 分位；日期错位拒绝发布，失败保留旧快照并可独立重试'},
-            {'id': 'build_stock_filter_turnover_percentile_snapshot', 'name': '构建换手率一年分位', 'desc': '逐日以已上市流通A股为分母，股本缺证时使用截至交易日已公告财报；独立原子发布并可单独重试'},
-            {'id': 'build_stock_filter_fundamental_history', 'name': '发布当日历史筛选PIT快照', 'desc': '核对原始价格和前复权行情同日，财报按公告日截断；已发布完整同版文件直接复用，失败可单独重试'},
-            {'id': 'rebuild_macd_signals', 'name': '重建 MACD信号', 'desc': '全市场MACD二次金叉/金叉转强/背离信号检测'},
-            {'id': 'build_swing_snapshot', 'name': '更新波峰波谷走势快照', 'desc': '使用前复权5+5确认与逐股v5状态判读；原子发布同日全市场快照，筛选页缺失时阻断而非空池，可独立重试'},
-            {'id': 'build_swing_state_runs', 'name': '更新波峰波谷状态进入日', 'desc': '在同日完整波峰波谷快照后计算1～5有效交易日的新进入状态，原子发布全市场日期快照；筛选页缺失时阻断，可独立重试'},
-            {'id': 'build_concept_temperature', 'name': '构建概念温度快照', 'desc': '读通达信概念板块 + 前复权日线，逐窗口(3/5/10/20/60)算概念温度、连续天数与热度序列；单次 10-40 分钟，排在流水线尾段，独立执行/重试，不阻断其他任务'},
-            {'id': 'build_industry_temperature', 'name': '构建二级行业温度快照', 'desc': '与概念温度同一算法，成分改用申万二级行业（127 个、每股唯一归属，最小成员数 3）；单次 15-25 分钟，排在概念温度之后，独立执行/重试，不阻断其他任务'},
-            {'id': 'build_wyckoff_snapshot', 'name': '更新威科夫量价事件快照', 'desc': '通达信前复权全历史预热，按最新交易日增量更新六类事件及旧事件确认/失效状态；原子发布版本化全市场快照，排在日更最后，失败可单独重试'},
+_DATA_UPDATE_TASK_BY_ID: dict[str, dict[str, object]] = {
+    str(task['id']): dict(task)
+    for sequence in DATA_UPDATE_SEQUENCES
+    for task in data_update_task_specs()[sequence['id']]
+}
+DATA_UPDATE_TASK_PLAN: list[dict[str, object]] = [
+    _DATA_UPDATE_TASK_BY_ID[task_id]
+    for task_id, _ in _data_update_commands(trading_day=None)
 ]
 
 class StockDashboardHandler(BaseHTTPRequestHandler):
@@ -863,6 +855,9 @@ class StockDashboardHandler(BaseHTTPRequestHandler):
             return
         if parsed.path == "/api/strategy-pool/plans/delete":
             self.handle_strategy_pool_delete()
+            return
+        if parsed.path == "/api/data-update-sequence":
+            self.handle_data_update_sequence()
             return
         if parsed.path == "/api/data-update-run":
             self.handle_data_update_run()
@@ -2628,10 +2623,23 @@ class StockDashboardHandler(BaseHTTPRequestHandler):
         # archive_daily intentionally is not a workbench task: it produces a
         # legacy 1m/15m archive for one symbol and is not an input to current
         # financial, RPS, MACD, valuation, screening, or analysis indicators.
-        estimates = task_estimates([task['id'] for task in DATA_UPDATE_TASK_PLAN], job, load_duration_history())
-        tasks = [{**task, 'data_freshness': task_freshness(task['id']),
-                  'estimated_completion': estimates[task['id']]}
+        task_ids = [str(task['id']) for task in DATA_UPDATE_TASK_PLAN]
+        estimates = task_estimates(task_ids, job, load_duration_history())
+        tasks = [{**task, 'data_freshness': task_freshness(str(task['id'])),
+                  'estimated_completion': estimates[str(task['id'])]}
                  for task in DATA_UPDATE_TASK_PLAN]
+        tasks_by_id = {str(task['id']): task for task in tasks}
+        sequence_specs = data_update_task_specs()
+        raw_sequence_states = job.get('sequence_states')
+        sequence_states: dict[str, object] = raw_sequence_states if isinstance(raw_sequence_states, dict) else {}
+        sequences = [
+            {
+                **sequence,
+                'state': sequence_states.get(sequence['id'], {}),
+                'tasks': [tasks_by_id[str(task['id'])] for task in sequence_specs[sequence['id']]],
+            }
+            for sequence in DATA_UPDATE_SEQUENCES
+        ]
 
         # Determine which tasks are completed (based on current data freshness)
         peer_snapshot = status.get('industry_metric_snapshot')
@@ -2665,7 +2673,10 @@ class StockDashboardHandler(BaseHTTPRequestHandler):
                 'task_states': job.get('task_states', {}),
                 'mode': job.get('mode'),
                 'task_name': job.get('task_name'),
+                'sequence_id': job.get('sequence_id'),
+                'sequence_states': sequence_states,
             },
+            'sequences': sequences,
             'tasks': tasks,
         })
 
@@ -2727,6 +2738,22 @@ class StockDashboardHandler(BaseHTTPRequestHandler):
             return
         payload = start_financial_sector_symbol_retry(symbol, report_period=report_period, source_type=source_type)
         self.respond_json(HTTPStatus.OK if payload.get("ok") else HTTPStatus.CONFLICT, payload)
+
+    def handle_data_update_sequence(self) -> None:
+        if not _is_allowed_local_origin(self.headers.get('Origin'), self.headers.get('Referer')):
+            self.respond_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": {
+                "code": "forbidden_origin", "message": "仅允许本地页面触发数据更新"}})
+            return
+        try:
+            length = int(self.headers.get('Content-Length', 0))
+            body = json.loads(self.rfile.read(length) or b'{}')
+            sequence_id = str(body.get('sequence_id') or '').strip()
+        except (ValueError, json.JSONDecodeError):
+            self.respond_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": {
+                "code": "invalid_sequence", "message": "sequence_id 参数不合法"}})
+            return
+        payload = start_data_update_sequence(sequence_id)
+        self.respond_json(HTTPStatus.OK if payload.get('ok') else HTTPStatus.CONFLICT, payload)
 
     def handle_data_update_run(self) -> None:
         self._handle_data_update_start(retry_failed=False)

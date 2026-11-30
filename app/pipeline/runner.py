@@ -12,7 +12,14 @@ from app.pipeline.state import (
     _append_data_update_job_output, _record_data_update_progress, _tail_lines,
     DataUpdateStepError, _format_timestamp,
 )
-from app.pipeline.commands import _data_update_commands, _latest_trading_day_for_refresh, clear_runtime_data_caches
+from app.pipeline.commands import (
+    _data_update_commands,
+    _data_update_commands_for_sequence,
+    _latest_trading_day_for_refresh,
+    clear_runtime_data_caches,
+    data_update_task_spec_map,
+    DATA_UPDATE_SEQUENCES,
+)
 from app.pipeline.task_eta import record_success_duration
 
 from app.data.rps_history import _load_rps_history_dataset, _load_rps_trading_days, _load_stock_rps_history_dataset
@@ -190,18 +197,100 @@ NON_BLOCKING_INDEPENDENT_TASKS = {'build_all_a_equal_weight_index'}
 
 
 def _record_step_result(step):
-    task_states = dict(DATA_UPDATE_JOB_STATE.get('task_states') or {})
+    task_states = dict(cast(dict[str, object], DATA_UPDATE_JOB_STATE.get('task_states') or {}))
     previous = task_states.get(step['name'])
     started_at = previous.get('started_at') if isinstance(previous, dict) else None
     finished = _format_timestamp(time.time())
+    step_status = str(step.get('status') or ('done' if step['ok'] else 'failed'))
     if step['ok']:
         record_success_duration(step['name'], started_at, finished)
     task_states[step['name']] = {
-        'status': 'done' if step['ok'] else 'failed',
+        'status': step_status,
         'finished_at': finished,
+        **({'blocked_by': list(step.get('blocked_by') or [])} if step_status == 'skipped_dependency' else {}),
         **({} if step['ok'] else {'error': step.get('stderr_tail') or step.get('stdout_tail') or '任务失败'}),
     }
     _update_data_update_job_state(task_states=task_states)
+
+
+def run_data_update_sequence(sequence_id: str, progress_callback=None) -> dict[str, object]:
+    """Run one approved task sequence, continuing across independent branches."""
+    commands = _data_update_commands_for_sequence(sequence_id, _latest_trading_day_for_refresh())
+    specs = data_update_task_spec_map()
+    outcomes: dict[str, str] = {}
+    steps: list[dict[str, object]] = []
+
+    for step_name, command in commands:
+        raw_dependencies = specs[step_name].get('depends_on', [])
+        dependencies = [str(value) for value in raw_dependencies] if isinstance(raw_dependencies, list) else []
+        blocked_by = [name for name in dependencies if outcomes.get(name) != 'done']
+        if blocked_by:
+            reason = f"前置任务未成功：{', '.join(blocked_by)}"
+            step = {
+                'name': step_name,
+                'ok': False,
+                'status': 'skipped_dependency',
+                'skipped': True,
+                'blocked_by': blocked_by,
+                'returncode': None,
+                'stdout_tail': '',
+                'stderr_tail': reason,
+            }
+            outcomes[step_name] = 'skipped_dependency'
+            steps.append(step)
+            _record_step_result(step)
+            continue
+
+        task_states = dict(cast(dict[str, object], DATA_UPDATE_JOB_STATE.get('task_states') or {}))
+        task_states[step_name] = {'status': 'running', 'started_at': _format_timestamp(time.time())}
+        _update_data_update_job_state(
+            task_states=task_states,
+            current_step=step_name,
+            current_industry=None,
+            progress_index=None,
+            progress_total=None,
+            current_progress_text=f"当前步骤：{step_name} 正在运行...",
+            last_line='',
+        )
+        try:
+            result = _run_data_update_command(step_name, command, progress_callback=progress_callback)
+            stdout_tail = _tail_lines(result.stdout)
+            stderr_tail = _tail_lines(result.stderr)
+            ok = result.returncode == 0
+            step = {
+                'name': step_name,
+                'command': ' '.join(command),
+                'ok': ok,
+                'status': 'done' if ok else 'failed',
+                'returncode': result.returncode,
+                'stdout_tail': stdout_tail,
+                'stderr_tail': stderr_tail,
+            }
+        except (subprocess.SubprocessError, OSError) as exc:
+            step = {
+                'name': step_name,
+                'command': ' '.join(command),
+                'ok': False,
+                'status': 'failed',
+                'returncode': None,
+                'stdout_tail': '',
+                'stderr_tail': str(exc),
+            }
+        outcomes[step_name] = str(step['status'])
+        steps.append(step)
+        _record_step_result(step)
+
+    clear_runtime_data_caches()
+    _load_rps_history_dataset.cache_clear()
+    _load_rps_trading_days.cache_clear()
+    _load_stock_rps_history_dataset.cache_clear()
+    failed = [step for step in steps if not step['ok']]
+    return {
+        'ok': not failed,
+        'status': 'succeeded' if not failed else 'partial_failed',
+        'sequence_id': sequence_id,
+        'steps': steps,
+    }
 
 
 def run_full_data_update(progress_callback=None, retry_failed: bool = False) -> dict[str, object]:
@@ -337,10 +426,16 @@ def run_data_update_task(task_name: str, progress_callback=None) -> dict[str, ob
     return {'ok': True, 'steps': [{'name': task_name, 'ok': True, 'returncode': 0, 'stdout_tail': _tail_lines(result.stdout), 'stderr_tail': _tail_lines(result.stderr)}]}
 
 
-def _run_data_update_worker(retry_failed: bool = False, task_name: str | None = None) -> None:
+def _run_data_update_worker(
+    retry_failed: bool = False,
+    task_name: str | None = None,
+    sequence_id: str | None = None,
+) -> None:
     try:
         if task_name:
             result = run_data_update_task(task_name, progress_callback=_record_data_update_progress)
+        elif sequence_id:
+            result = run_data_update_sequence(sequence_id, progress_callback=_record_data_update_progress)
         else:
             result = run_full_data_update(progress_callback=_record_data_update_progress, retry_failed=retry_failed)
         status_payload = result.get('data_update_status') if isinstance(result, dict) else {}
@@ -364,15 +459,30 @@ def _run_data_update_worker(retry_failed: bool = False, task_name: str | None = 
                             'error': _tail_lines(step.get('stderr_tail') or step.get('stdout_tail') or '任务失败'),
                         }
         failed = [step for step in result.get('steps', []) if not step.get('ok')]
+        finished_at = _format_timestamp(time.time())
+        final_status = 'partial_failed' if failed and sequence_id else ('failed' if failed else 'succeeded')
+        sequence_states = dict(cast(dict[str, object], DATA_UPDATE_JOB_STATE.get('sequence_states') or {}))
+        if sequence_id:
+            sequence_states[sequence_id] = {
+                'status': final_status,
+                'running': False,
+                'finished_at': finished_at,
+                'failed_count': sum(1 for step in failed if step.get('status') != 'skipped_dependency'),
+                'skipped_count': sum(1 for step in failed if step.get('status') == 'skipped_dependency'),
+                'can_retry_failed': bool(failed),
+            }
         _update_data_update_job_state(
-            status='failed' if failed else 'succeeded',
+            status=final_status,
             running=False,
             can_retry_failed=bool(failed),
-            finished_at=_format_timestamp(time.time()),
-            current_progress_text='部分独立任务失败；其他更新已完成，可重试失败项' if failed else '数据更新完成',
+            finished_at=finished_at,
+            current_progress_text=('序列已完成，部分任务失败或因依赖跳过' if failed and sequence_id
+                                   else '部分独立任务失败；其他更新已完成，可重试失败项' if failed
+                                   else '数据更新完成'),
             error='；'.join(str(step.get('name')) for step in failed) or None,
             data_update_status=status_payload,
             task_states=task_states,
+            sequence_states=sequence_states,
         )
     except Exception as exc:
         updates: dict[str, object] = {
@@ -429,6 +539,52 @@ def start_data_update_job(retry_failed: bool = False) -> dict[str, object]:
         stdout_tail_lines=[],
     )
     thread = threading.Thread(target=_run_data_update_worker, kwargs={'retry_failed': retry_failed}, daemon=True)
+    thread.start()
+    return {'ok': True, 'started': True, 'data_update_job': _data_update_job_snapshot()}
+
+
+def start_data_update_sequence(sequence_id: str) -> dict[str, object]:
+    valid_ids = {str(sequence['id']) for sequence in DATA_UPDATE_SEQUENCES}
+    if sequence_id not in valid_ids:
+        return {'ok': False, 'error': {'code': 'unsupported_sequence', 'message': '不支持的数据更新序列'}}
+    if not DATA_UPDATE_LOCK.acquire(blocking=False):
+        active = str(DATA_UPDATE_JOB_STATE.get('sequence_id') or DATA_UPDATE_JOB_STATE.get('task_name') or '')
+        return {'ok': False, 'error': {
+            'code': 'data_update_busy',
+            'message': f'已有数据更新任务在运行中{f"：{active}" if active else ""}',
+        }}
+    now = _format_timestamp(time.time())
+    sequence_states = dict(cast(dict[str, object], DATA_UPDATE_JOB_STATE.get('sequence_states') or {}))
+    sequence_states[sequence_id] = {
+        'status': 'running', 'running': True, 'started_at': now,
+        'finished_at': None, 'failed_count': 0, 'skipped_count': 0,
+        'can_retry_failed': False,
+    }
+    _update_data_update_job_state(
+        status='running',
+        running=True,
+        mode='sequence',
+        sequence_id=sequence_id,
+        task_name=None,
+        can_retry_failed=False,
+        started_at=now,
+        finished_at=None,
+        current_step='init',
+        current_industry=None,
+        progress_index=None,
+        progress_total=None,
+        current_progress_text=f'正在准备序列：{sequence_id}',
+        error=None,
+        stdout_tail='',
+        stderr_tail='',
+        stdout_tail_lines=[],
+        sequence_states=sequence_states,
+    )
+    thread = threading.Thread(
+        target=_run_data_update_worker,
+        kwargs={'sequence_id': sequence_id},
+        daemon=True,
+    )
     thread.start()
     return {'ok': True, 'started': True, 'data_update_job': _data_update_job_snapshot()}
 

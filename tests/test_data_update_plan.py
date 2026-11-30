@@ -63,15 +63,15 @@ class DataUpdatePlanTests(unittest.TestCase):
         self.assertEqual("peer build failed", peer_snapshot["error"])
         self.assertTrue(payload["job"]["can_retry_failed"])
 
-    def test_data_update_page_omits_redundant_summary_but_keeps_retry(self) -> None:
+    def test_data_update_page_omits_redundant_summary_and_uses_sequence_controls(self) -> None:
         page = (Path(__file__).parents[1] / "web" / "data-update.html").read_text(encoding="utf-8")
         self.assertNotIn('id="freshness-grid"', page)
         self.assertNotIn('id="im-date"', page)
         self.assertNotIn('renderFreshness(', page)
-        self.assertIn('id="task-list"', page)
+        self.assertIn('id="sequence-list"', page)
         self.assertIn('class="task-freshness${', page)
-        button_renderer = page[page.index("function renderButtons"):]
-        self.assertLess(button_renderer.index("job.can_retry_failed"), button_renderer.index("job.status === 'succeeded'"))
+        self.assertIn('data-sequence-id="${sequence.id}"', page)
+        self.assertIn("skipped_dependency", page)
 
     def test_retry_failed_commands_include_peer_snapshot_builder(self) -> None:
         from app.pipeline.commands import _data_update_commands

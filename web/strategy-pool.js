@@ -15,7 +15,8 @@
     capabilities: null, capabilityById: new Map(), scopeCatalog: null, plans: [],
     currentPlanId: '', scope: { stock_scope: 'all', industry_l2_codes: [], concept_codes: [] },
     steps: [], selectedStepId: SCOPE_STEP_ID, evaluation: null, page: 1, sort: 'symbol', direction: 'asc',
-    dirty: true, runSequence: 0, editingStepId: '', editingIsNew: false,
+    dirty: true, runSequence: 0, evaluationRunning: false, evaluationQueued: false,
+    editingStepId: '', editingIsNew: false,
     draftConditions: [], scopeMode: '', scopeDraft: new Set(), scopeConfigReturn: false, draggedStepId: '',
     draftFallbackPlanId: '', draftRecoveryNotice: ''
   };
@@ -123,6 +124,21 @@
     if (!status) return;
     status.textContent = message || '';
     status.classList.toggle('is-error', Boolean(isError));
+  }
+  function setEvaluationBusy(busy) {
+    var active = Boolean(busy);
+    var topButton = byId('recalculate');
+    var overviewButton = byId('overview-recalculate');
+    if (topButton) {
+      topButton.disabled = active;
+      topButton.textContent = active ? '计算中…' : '重新计算';
+    }
+    if (overviewButton) {
+      overviewButton.disabled = active;
+      overviewButton.textContent = active ? '计算中…' : '开始选股 / 重新计算';
+    }
+    var workbench = byId('strategy-steps');
+    if (workbench) workbench.setAttribute('aria-busy', active ? 'true' : 'false');
   }
   function uuid() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
@@ -468,36 +484,59 @@
       page: state.page, page_size: 50, sort: state.sort, direction: state.direction
     };
   }
-  async function evaluateStrategy() {
-    var incompleteStep = state.steps.find(function (step) { return !(step.conditions || []).length; });
-    if (incompleteStep) {
-      state.evaluation = null; renderSteps(); renderResults();
-      setStatus('存在未完成的筛选步骤「' + (incompleteStep.name || '未命名步骤') + '」，请先添加条件。', true);
+  function evaluateStrategy() {
+    state.runSequence += 1;
+    if (state.evaluationRunning) {
+      state.evaluationQueued = true;
+      setStatus('条件已更新，当前计算完成后将自动重算…', false);
       return;
     }
-    var sequence = ++state.runSequence;
-    setStatus('正在计算全部步骤…', false);
+    runEvaluationLoop();
+  }
+  async function runEvaluationLoop() {
+    state.evaluationRunning = true;
+    setEvaluationBusy(true);
     try {
-      var payload = await postJSON(API.evaluate, requestBody());
-      if (sequence !== state.runSequence) return;
-      state.evaluation = payload;
-      if (byId('data-as-of')) byId('data-as-of').textContent = payload.data_as_of || '未知';
-      byId('scope-count').textContent = Number((payload.initial_scope || {}).matched_count || 0).toLocaleString('zh-CN');
-      renderSteps(); renderResults();
-      var initialCount = Number((payload.initial_scope || {}).matched_count || 0);
-      var lastStep = (payload.steps || [])[Math.max(0, (payload.steps || []).length - 1)] || payload.initial_scope || {};
-      var finalCount = Number(lastStep.matched_count || 0);
-      var recovered = state.draftRecoveryNotice ? state.draftRecoveryNotice + '；' : '';
-      state.draftRecoveryNotice = '';
-      setStatus(recovered + '计算完成：' + initialCount.toLocaleString('zh-CN') + ' → ' + finalCount.toLocaleString('zh-CN') + '只。', false);
-    } catch (error) {
-      if (sequence !== state.runSequence) return;
-      if (error.code === 'incomparable_financial_sort' && (state.sort === 'annual_total' || state.sort === 'quarterly_total')) {
-        state.sort = 'symbol'; state.direction = 'asc'; state.page = 1; byId('result-sort').value = 'symbol';
-        setStatus('候选池包含不同财务模型或报告期，已恢复按股票代码排序。', true);
-        evaluateStrategy(); return;
+      while (true) {
+        state.evaluationQueued = false;
+        var sequence = state.runSequence;
+        var incompleteStep = state.steps.find(function (step) { return !(step.conditions || []).length; });
+        if (incompleteStep) {
+          renderSteps();
+          setStatus('存在未完成的筛选步骤「' + (incompleteStep.name || '未命名步骤') + '」，请先添加条件；已保留上次成功结果。', true);
+          break;
+        }
+        setStatus(state.evaluation ? '正在按最新条件重新计算；当前仍显示上次成功结果…' : '正在计算全部步骤…', false);
+        try {
+          var payload = await postJSON(API.evaluate, requestBody());
+          if (sequence !== state.runSequence || state.evaluationQueued) continue;
+          state.evaluation = payload;
+          if (byId('data-as-of')) byId('data-as-of').textContent = payload.data_as_of || '未知';
+          byId('scope-count').textContent = Number((payload.initial_scope || {}).matched_count || 0).toLocaleString('zh-CN');
+          renderSteps(); renderResults();
+          var initialCount = Number((payload.initial_scope || {}).matched_count || 0);
+          var lastStep = (payload.steps || [])[Math.max(0, (payload.steps || []).length - 1)] || payload.initial_scope || {};
+          var finalCount = Number(lastStep.matched_count || 0);
+          var recovered = state.draftRecoveryNotice ? state.draftRecoveryNotice + '；' : '';
+          state.draftRecoveryNotice = '';
+          setStatus(recovered + '计算完成：' + initialCount.toLocaleString('zh-CN') + ' → ' + finalCount.toLocaleString('zh-CN') + '只。', false);
+          break;
+        } catch (error) {
+          if (sequence !== state.runSequence || state.evaluationQueued) continue;
+          if (error.code === 'incomparable_financial_sort' && (state.sort === 'annual_total' || state.sort === 'quarterly_total')) {
+            state.sort = 'symbol'; state.direction = 'asc'; state.page = 1; byId('result-sort').value = 'symbol';
+            state.runSequence += 1;
+            setStatus('候选池包含不同财务模型或报告期，已恢复按股票代码排序并自动重算。', true);
+            continue;
+          }
+          setStatus('重新计算失败：' + error.message + '；已保留上次成功结果，可再次重试。', true);
+          break;
+        }
       }
-      state.evaluation = null; renderSteps(); renderResults(); setStatus('重新计算失败：' + error.message, true);
+    } finally {
+      state.evaluationRunning = false;
+      state.evaluationQueued = false;
+      setEvaluationBusy(false);
     }
   }
   function financialCell(row, kind) {

@@ -65,6 +65,18 @@
     .task-running .task-name { color: var(--accent); }
     .task-done .task-name { color: var(--muted); }
     .task-failed .task-name { color: var(--danger); }
+    .task-skipped { background: rgba(148,163,184,0.05); opacity: 0.72; }
+    .task-skipped .task-name { color: #94a3b8; }
+    .sequence-list { display:grid; gap:18px; }
+    .sequence-card { border:1px solid rgba(124,224,195,.18); border-radius:12px; overflow:hidden; background:rgba(8,20,27,.45); }
+    .sequence-head { display:flex; justify-content:space-between; gap:16px; align-items:center; padding:14px 16px; border-bottom:1px solid rgba(124,224,195,.1); }
+    .sequence-title { margin:0; font-size:16px; color:var(--text); }
+    .sequence-desc,.sequence-summary { margin:4px 0 0; font-size:11px; color:var(--muted); }
+    .sequence-card .task-list { margin:0; border:0; border-radius:0; }
+    .sequence-extra:empty { display:none; }
+    .sequence-extra .sector-panel { margin:0; border-width:1px 0 0; border-radius:0; }
+    .btn-sequence { padding:8px 16px; border:1px solid var(--accent); background:rgba(124,224,195,.09); color:var(--accent); border-radius:8px; cursor:pointer; font-weight:600; white-space:nowrap; }
+    .btn-sequence:disabled { opacity:.38; cursor:not-allowed; }
     .task-desc {
       font-size: 11px;
       color: var(--muted);
@@ -202,10 +214,10 @@
     <!-- Status line -->
     <div class="status-line" id="status-line">点击"启动更新"开始数据刷新</div>
 
-    <!-- Task list -->
-    <div class="task-list" id="task-list"></div>
+    <!-- Three independently triggered task sequences -->
+    <div class="sequence-list" id="sequence-list"></div>
 
-    <section class="sector-panel" aria-labelledby="sector-update-title">
+    <section class="sector-panel" id="sector-panel" aria-labelledby="sector-update-title">
       <div class="sector-panel-head"><h2 id="sector-update-title">银行 / 证券外部财报逐股状态</h2><div class="sector-summary" id="sector-summary">正在加载90只股票状态…</div></div>
       <div class="sector-filters">
         <select id="sector-filter"><option value="">全部模型</option><option value="bank">银行</option><option value="securities">证券</option></select>
@@ -214,12 +226,6 @@
       </div>
       <div class="sector-table-wrap"><table class="sector-table"><thead><tr><th>股票</th><th>模型</th><th>最新公告期</th><th>最新有效期</th><th>最近可信计分期</th><th>年度分</th><th>当前季报分</th><th>上一可信季报</th><th>状态</th><th>错误</th><th>操作</th></tr></thead><tbody id="sector-status-body"><tr><td colspan="11">正在加载…</td></tr></tbody></table></div>
     </section>
-
-    <!-- Actions -->
-    <div class="action-bar">
-      <button class="btn-start" id="btn-start" type="button">▶ 启动更新</button>
-      <button class="btn-retry" id="btn-retry" type="button" hidden>↻ 重试失败项</button>
-    </div>
   </div>
 </main>
 
@@ -242,6 +248,7 @@ function statusIcon(taskStatus) {
     case 'running': return '🔄';
     case 'done': return '✅';
     case 'failed': return '❌';
+    case 'skipped_dependency': return '⏭';
     default: return '⏳';
   }
 }
@@ -251,6 +258,7 @@ function rowClass(taskStatus) {
     case 'running': return 'task-running';
     case 'done': return 'task-done';
     case 'failed': return 'task-failed';
+    case 'skipped_dependency': return 'task-skipped';
     default: return '';
   }
 }
@@ -284,54 +292,20 @@ function formatEta(t, job) {
 }
 
 // ── Render ──
-function renderTasks(taskList, job) {
-  const container = $('task-list');
-  const currentStep = job.current_step || '';
-
-  // Map job step names from pipeline (e.g., 'rebuild_screener_first') to task ids
-  const stepMap = {
-    'archive_daily': 'archive_daily',
-    'update_financial_ts': 'update_financial_ts',
-    'build_financial_snapshot': 'build_financial_snapshot',
-    'build_industry_metric_snapshot': 'build_industry_metric_snapshot',
-    'build_industry_relative_valuation_snapshot': 'build_industry_relative_valuation_snapshot',
-    'build_rps_history': 'build_rps_history',
-    'update_rps_current': 'update_rps_current',
-    'rebuild_screener_ma_cross': 'rebuild_screener_ma_cross',
-    'rebuild_screener_washout': 'rebuild_screener_washout',
-    'rebuild_screener_rps_climb': 'rebuild_screener_rps_climb',
-    'rebuild_screener_blowup_stall': 'rebuild_screener_blowup_stall',
-    'rebuild_screener_blowup_break': 'rebuild_screener_blowup_break',
-  };
-  const currentTaskId = stepMap[currentStep] || currentStep;
-
-  let runningIdx = -1;
-  if (job.running) {
-    if (currentTaskId && currentTaskId !== 'init') {
-      runningIdx = taskList.findIndex(t => t.id === currentTaskId);
-    }
-    // If 'init' or not mapped, highlight the first pending task
-    if (runningIdx < 0) {
-      runningIdx = taskList.findIndex((t, i) => {
-        // First task that isn't done (in case of retry)
-        return true;
-      });
-      if (runningIdx < 0) runningIdx = 0;
-    }
-  }
-
+function taskRowsHtml(taskList, job) {
   const taskStates = job.task_states || {};
-  container.innerHTML = taskList.map((t, i) => {
+  return taskList.map((t, i) => {
     const recorded = taskStates[t.id] || {};
-    let status = recorded.status || 'pending';
-    // Legacy/full-pipeline fallback only while an older job lacks task records.
-    if (!recorded.status && job.running && i === runningIdx) status = 'running';
-    if (!recorded.status && job.running && i < runningIdx && job.mode !== 'single_task' && !t.id.startsWith('build_good_stock_')) status = 'done';
+    const status = recorded.status || ((job.running && job.current_step === t.id) ? 'running' : 'pending');
     const eta = formatEta(t, job);
     const etaBasis = t.estimated_completion?.samples
       ? `近 ${t.estimated_completion.samples} 次成功运行耗时中位数；仅供参考，受数据量和机器负载影响`
       : '暂无该任务成功运行的耗时样本；不使用超时阈值冒充估算';
-
+    const blocked = (recorded.blocked_by || []).join('、');
+    const stateText = status === 'done' ? '完成'
+      : status === 'failed' ? '失败'
+      : status === 'running' ? '执行中...'
+      : status === 'skipped_dependency' ? `因前置任务失败跳过${blocked ? `：${blocked}` : ''}` : '';
     return `<div class="task-row ${rowClass(status)}">
       <span class="task-num">${i + 1}</span>
       <span class="task-status">${statusIcon(status)}</span>
@@ -339,12 +313,36 @@ function renderTasks(taskList, job) {
         <div class="task-title-line"><span class="task-name">${t.name}</span><span class="task-freshness${t.data_freshness?.data_date ? '' : ' unknown'}">${t.data_freshness?.data_date ? `${t.data_freshness.label} ${t.data_freshness.data_date}` : '数据日期未知'}</span><span class="task-eta${eta.forecast ? ' forecast' : ''}" title="${etaBasis}">${eta.text}</span></div>
         <div class="task-desc">${t.desc}</div>
       </span>
-      ${status === 'done' ? '<span class="task-time">完成</span>' : ''}
-      ${status === 'failed' ? '<span class="task-time">失败</span>' : ''}
-      ${status === 'running' ? '<span class="task-time">执行中...</span>' : ''}
-      <button class="btn-task" type="button" data-task-id="${t.id}" ${job.running || t.skipped ? 'disabled' : ''}>${status === 'failed' ? '重试' : '执行'}</button>
+      ${stateText ? `<span class="task-time">${stateText}</span>` : ''}
+      <button class="btn-task" type="button" data-task-id="${t.id}" ${job.running || status === 'running' ? 'disabled' : ''}>${status === 'failed' || status === 'skipped_dependency' ? '重试' : '执行'}</button>
     </div>`;
   }).join('');
+}
+
+function renderSequences(sequenceList, job) {
+  const container = $('sequence-list');
+  const sectorPanel = $('sector-panel');
+  if (sectorPanel && container.contains(sectorPanel)) sectorPanel.remove();
+  const taskStates = job.task_states || {};
+  container.innerHTML = sequenceList.map(sequence => {
+    const counts = {done:0, failed:0, skipped_dependency:0, running:0};
+    sequence.tasks.forEach(task => {
+      const state = taskStates[task.id]?.status || 'pending';
+      if (Object.hasOwn(counts, state)) counts[state] += 1;
+    });
+    const active = job.running && job.sequence_id === sequence.id;
+    const summary = `完成 ${counts.done}｜失败 ${counts.failed}｜跳过 ${counts.skipped_dependency}`;
+    return `<section class="sequence-card" data-sequence="${sequence.id}">
+      <div class="sequence-head">
+        <div><h2 class="sequence-title">${sequence.name}</h2><p class="sequence-desc">${sequence.description}</p><p class="sequence-summary">${summary}</p></div>
+        <button class="btn-sequence" type="button" data-sequence-id="${sequence.id}" ${job.running ? 'disabled' : ''}>${active ? '更新中...' : '全部更新'}</button>
+      </div>
+      <div class="task-list">${taskRowsHtml(sequence.tasks, job)}</div>
+      <div class="sequence-extra" data-sequence-extra="${sequence.id}"></div>
+    </section>`;
+  }).join('');
+  const sectorHost = container.querySelector('[data-sequence-extra="financial_sector"]');
+  if (sectorHost && sectorPanel) sectorHost.appendChild(sectorPanel);
 }
 
 function renderProgress(job) {
@@ -375,7 +373,7 @@ function renderProgress(job) {
     bar.style.animation = '';
     pct.textContent = '100%';
     label.textContent = job.mode === 'single_task' ? '本项更新完成' : '常规更新完成';
-  } else if (job.status === 'failed') {
+  } else if (job.status === 'failed' || job.status === 'partial_failed') {
     wrap.classList.remove('active');
     bar.style.animation = '';
   } else {
@@ -387,8 +385,11 @@ function renderProgress(job) {
 function renderStatusLine(job) {
   const line = $('status-line');
   if (job.status === 'succeeded') {
-    line.textContent = job.mode === 'single_task' ? '✅ 本项数据更新完成，其他任务未被执行' : '✅ 常规数据更新完成';
+    line.textContent = job.mode === 'single_task' ? '✅ 本项数据更新完成，其他任务未被执行' : '✅ 数据更新序列完成';
     line.style.color = 'var(--accent)';
+  } else if (job.status === 'partial_failed') {
+    line.textContent = '⚠️ 序列已完成，部分任务失败或因依赖跳过：' + (job.error || '请查看任务状态');
+    line.style.color = 'var(--warning)';
   } else if (job.status === 'failed') {
     line.textContent = '❌ 数据更新失败：' + (job.error || '未知错误');
     line.style.color = 'var(--danger)';
@@ -448,10 +449,9 @@ function renderButtons(job) {
 function renderAll(data) {
   tasks = data.tasks || [];
   const job = data.job || {};
-  renderTasks(tasks, job);
+  renderSequences(data.sequences || [], job);
   renderProgress(job);
   renderStatusLine(job);
-  renderButtons(job);
 
   running = job.running === true;
   currentJobStatus = job.status || 'idle';
@@ -535,40 +535,30 @@ async function loadPlan() {
   }
 }
 
-async function startUpdate() {
-  const btn = $('btn-start');
-  btn.textContent = '⏳ 启动中...';
-  btn.disabled = true;
+async function startSequence(sequenceId) {
+  const button = document.querySelector(`[data-sequence-id="${sequenceId}"]`);
+  if (button) { button.textContent = '启动中...'; button.disabled = true; }
   try {
-    const resp = await fetch('/api/data-update-run', { method: 'POST' });
+    const resp = await fetch('/api/data-update-sequence', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({sequence_id:sequenceId}),
+    });
     const data = await resp.json();
     if (!data.ok) {
       if (data.error?.code === 'data_update_busy') {
-        $('status-line').textContent = '🔄 已有更新任务在运行中，正在跟踪进度...';
+        $('status-line').textContent = `🔄 ${data.error.message || '已有任务运行中'}，正在跟踪进度...`;
         $('status-line').style.color = 'var(--accent)';
         startPolling();
         return;
       }
-      throw new Error(data.error?.message || '启动失败');
+      throw new Error(data.error?.message || '序列启动失败');
     }
     await loadPlan();
     startPolling();
   } catch (err) {
-    btn.textContent = '▶ 启动更新';
-    btn.disabled = false;
-    $('status-line').textContent = '❌ 启动失败: ' + err.message;
+    if (button) { button.textContent = '全部更新'; button.disabled = false; }
+    $('status-line').textContent = '❌ 序列启动失败: ' + err.message;
     $('status-line').style.color = 'var(--danger)';
-    console.error('Failed to start update:', err);
-  }
-}
-
-async function retryFailed() {
-  try {
-    const resp = await fetch('/api/data-update-retry', { method: 'POST' });
-    await resp.json();
-    await loadPlan();
-  } catch (err) {
-    console.error('Retry failed:', err);
   }
 }
 
@@ -598,20 +588,17 @@ function stopPolling() {
 }
 
 // ── Init ──
-$('btn-start').addEventListener('click', async () => {
-  await startUpdate();
-});
-
-$('btn-retry').addEventListener('click', async () => {
-  await retryFailed();
-  startPolling();
-});
-$('task-list').addEventListener('click', async (event) => {
-  const button = event.target.closest('.btn-task');
-  if (!button || button.disabled) return;
-  button.disabled = true;
-  try { await runTask(button.dataset.taskId); }
-  catch (err) { $('status-line').textContent = '❌ 单任务启动失败: ' + err.message; $('status-line').style.color = 'var(--danger)'; button.disabled = false; }
+$('sequence-list').addEventListener('click', async (event) => {
+  const sequenceButton = event.target.closest('[data-sequence-id]');
+  if (sequenceButton && !sequenceButton.disabled) {
+    await startSequence(sequenceButton.dataset.sequenceId);
+    return;
+  }
+  const taskButton = event.target.closest('.btn-task');
+  if (!taskButton || taskButton.disabled) return;
+  taskButton.disabled = true;
+  try { await runTask(taskButton.dataset.taskId); }
+  catch (err) { $('status-line').textContent = '❌ 单任务启动失败: ' + err.message; $('status-line').style.color = 'var(--danger)'; taskButton.disabled = false; }
 });
 ['sector-filter','sector-status-filter'].forEach(id => $(id).addEventListener('change', renderSectorStatus));
 $('sector-query').addEventListener('input', renderSectorStatus);
