@@ -10,8 +10,12 @@ import pandas as pd
 import numpy as np
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-BASIC_MARKET_FIELDS = ("volume_ratio_5", "ma5", "ma10", "ma20",
-                       "ma5_distance_pct", "ma10_distance_pct", "ma20_distance_pct")
+BASIC_MARKET_FIELDS = (
+    "volume_ratio_5", "volume_ma50_ratio", "volume_current", "volume_ma50",
+    "volume_ma50_ratio_status", "volume_ma50_ratio_window",
+    "volume_ma50_ratio_includes_current", "volume_ma50_ratio_basis",
+    "ma5", "ma10", "ma20", "ma5_distance_pct", "ma10_distance_pct", "ma20_distance_pct",
+)
 UP_DOWN_VOLUME_RATIO_FIELDS = (
     "up_down_volume_ratio_20", "up_volume_sum_22_raw", "down_volume_sum_22_raw",
     "up_volume_max_removed_22", "down_volume_max_removed_22",
@@ -103,17 +107,31 @@ def _ma_alignment_metrics(closes: list[float]) -> dict[str, Any]:
     }
 
 
-def _basic_market_metrics(group: pd.DataFrame) -> dict[str, float | None]:
+def _basic_market_metrics(group: pd.DataFrame) -> dict[str, Any]:
     """Use valid QFQ trading bars; exclude today's volume from its five-bar baseline."""
     bars = group[["open", "close", "volume"]].apply(pd.to_numeric, errors="coerce")
     bars = bars.loc[(bars["open"] > 0) & (bars["close"] > 0) & (bars["volume"] > 0)
                     & np.isfinite(bars).all(axis=1)]
-    result: dict[str, float | None] = dict.fromkeys(BASIC_MARKET_FIELDS)
+    result: dict[str, Any] = dict.fromkeys(BASIC_MARKET_FIELDS)
+    result.update({
+        "volume_ma50_ratio_status": "insufficient_history",
+        "volume_ma50_ratio_window": 50,
+        "volume_ma50_ratio_includes_current": True,
+        "volume_ma50_ratio_basis": "tdx_export_qfq_valid_volume",
+    })
     closes, volumes = bars["close"].tolist(), bars["volume"].tolist()
     if len(volumes) >= 6:
         baseline = sum(volumes[-6:-1]) / 5
         if baseline > 0:
             result["volume_ratio_5"] = round(volumes[-1] / baseline, 4)
+    if len(volumes) >= 50:
+        current_volume = float(volumes[-1])
+        volume_ma50 = sum(float(value) for value in volumes[-50:]) / 50
+        result["volume_current"] = round(current_volume, 4)
+        result["volume_ma50"] = round(volume_ma50, 4)
+        if volume_ma50 > 0:
+            result["volume_ma50_ratio"] = round(current_volume / volume_ma50, 4)
+            result["volume_ma50_ratio_status"] = "ok"
     for days in (5, 10, 20):
         if len(closes) >= days:
             ma = sum(closes[-days:]) / days
@@ -716,4 +734,4 @@ def build_market_metrics(frame: pd.DataFrame, *, on_progress: Callable[[int, int
         metrics[f"{market}:{symbol}"] = item
         if on_progress is not None and (completed == total_groups or completed % 50 == 0):
             on_progress(completed, total_groups)
-    return {"schema_version": "stock-filter-market-metrics-v10", "stocks": len(metrics), "metrics": metrics}
+    return {"schema_version": "stock-filter-market-metrics-v11", "stocks": len(metrics), "metrics": metrics}

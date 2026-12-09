@@ -86,6 +86,17 @@
       '，剩余 ' + (row.down_volume_sum_22_trimmed == null ? '未知' : fixed(row.down_volume_sum_22_trimmed, 0));
     return '<span title="' + esc(audit) + '">' + label + '</span>';
   }
+  function volumeMa50RatioCell(row) {
+    var ratioStatus = String(row.volume_ma50_ratio_status || '');
+    var value = row.volume_ma50_ratio;
+    var valid = ratioStatus === 'ok' && value !== null && value !== undefined && Number.isFinite(Number(value));
+    var label = valid ? fixed(value, 2) : ratioStatus === 'insufficient_history' ? '样本不足' : '—';
+    var audit = '前复权截至 ' + (row.qfq_as_of || '未知') +
+      '｜当日量 ' + (row.volume_current == null ? '未知' : fixed(row.volume_current, 0)) +
+      '｜MA50量 ' + (row.volume_ma50 == null ? '未知' : fixed(row.volume_ma50, 0)) +
+      '｜MA50包含当日；需50个有效交易日';
+    return '<span title="' + esc(audit) + '">' + label + '</span>';
+  }
   function upDownVolumeRatioCell(row) {
     var status = String(row.up_down_volume_ratio_50_status || '');
     var value = row.up_down_volume_ratio_50;
@@ -567,7 +578,7 @@
     quarterOption.title = quarterOption.disabled ? '仅同一模型、同一报告期可排序' : '';
     if (!payload || !state.selectedStepId) {
       byId('results-title').textContent = '选股结果';
-      byId('result-rows').innerHTML = '<tr><td colspan="14" class="unknown">请选择步骤下方的“查看清单”。</td></tr>';
+      byId('result-rows').innerHTML = '<tr><td colspan="15" class="unknown">请选择步骤下方的“查看清单”。</td></tr>';
       byId('results-meta').textContent = '尚未选择步骤。';
       byId('result-page-meta').textContent = '第 1 / 1 页';
       byId('pagination').innerHTML = '';
@@ -591,8 +602,8 @@
       var structureContent = row.market && row.symbol && structureAudit !== '日期未知'
         ? '<button type="button" class="swing-chart-link" data-swing-chart="1" data-market="' + esc(row.market) + '" data-symbol="' + esc(row.symbol) + '" data-name="' + esc(row.stock_name || '') + '" data-date="' + esc(structureAudit) + '" aria-label="查看' + esc(row.stock_name || row.symbol) + '前复权K线与峰谷证据">' + esc(structureText) + '</button>'
         : esc(structureText);
-      return '<tr><td class="stock-cell"><strong><a class="stock-link" href="/stock-analysis.html?market=' + encodeURIComponent(row.market) + '&symbol=' + encodeURIComponent(row.symbol) + '&name=' + encodeURIComponent(row.stock_name || row.symbol) + '">' + esc(row.stock_name || row.symbol) + '</a></strong><small>' + esc(row.market) + ' ' + esc(row.symbol) + '</small></td><td title="' + esc(priceAudit) + '" aria-label="现价 ' + esc(priceText) + '；' + esc(priceAudit) + '">' + priceText + '</td><td>' + pricePercentileCell(row) + '</td><td>' + marketCapCell(row) + '</td><td>' + fixed(row.mrs_score, 1) + '<small>' + esc(row.mrs_label || '') + '</small></td><td>' + financialCell(row, 'annual') + '</td><td>' + financialCell(row, 'quarterly') + '</td><td title="' + esc(turnoverAudit) + '" aria-label="换手分位 ' + esc(turnoverText) + '；数据日期 ' + esc(turnoverAudit) + '">' + turnoverText + '</td><td>' + trimmedUpDownVolumeRatio20Cell(row) + '</td><td>' + upDownVolumeRatioCell(row) + '</td><td>' + fixed(row.pe_ttm, 2) + '</td><td class="structure-cell" title="' + esc(structureAudit) + '">' + structureContent + '</td><td>' + esc(row.industry_level_2_name || row.industry || '未分类') + '</td><td>' + industryTemperatureCell(row) + '</td></tr>';
-    }).join('') || '<tr><td colspan="14" class="unknown">该步骤没有满足条件的股票。</td></tr>';
+      return '<tr><td class="stock-cell"><strong><a class="stock-link" href="/stock-analysis.html?market=' + encodeURIComponent(row.market) + '&symbol=' + encodeURIComponent(row.symbol) + '&name=' + encodeURIComponent(row.stock_name || row.symbol) + '">' + esc(row.stock_name || row.symbol) + '</a></strong><small>' + esc(row.market) + ' ' + esc(row.symbol) + '</small></td><td title="' + esc(priceAudit) + '" aria-label="现价 ' + esc(priceText) + '；' + esc(priceAudit) + '">' + priceText + '</td><td>' + pricePercentileCell(row) + '</td><td>' + marketCapCell(row) + '</td><td>' + fixed(row.mrs_score, 1) + '<small>' + esc(row.mrs_label || '') + '</small></td><td>' + financialCell(row, 'annual') + '</td><td>' + financialCell(row, 'quarterly') + '</td><td title="' + esc(turnoverAudit) + '" aria-label="换手分位 ' + esc(turnoverText) + '；数据日期 ' + esc(turnoverAudit) + '">' + turnoverText + '</td><td>' + volumeMa50RatioCell(row) + '</td><td>' + trimmedUpDownVolumeRatio20Cell(row) + '</td><td>' + upDownVolumeRatioCell(row) + '</td><td>' + fixed(row.pe_ttm, 2) + '</td><td class="structure-cell" title="' + esc(structureAudit) + '">' + structureContent + '</td><td>' + esc(row.industry_level_2_name || row.industry || '未分类') + '</td><td>' + industryTemperatureCell(row) + '</td></tr>';
+    }).join('') || '<tr><td colspan="15" class="unknown">该步骤没有满足条件的股票。</td></tr>';
     var totalPages = Number(payload.total_pages || 1);
     byId('result-page-meta').textContent = '第 ' + state.page + ' / ' + totalPages + ' 页';
     byId('pagination').innerHTML = '<button class="button" type="button" data-page="' + (state.page - 1) + '"' + (state.page <= 1 ? ' disabled' : '') + '>上一页</button><button class="button" type="button" data-page="' + (state.page + 1) + '"' + (state.page >= totalPages ? ' disabled' : '') + '>下一页</button>';

@@ -70,6 +70,7 @@ def strategy_pool_capabilities() -> dict[str, Any]:
             _condition("total_market_cap", "总市值", unit="亿元"),
             _condition("free_float_market_cap", "流通市值", unit="亿元"),
             _condition("volume_ratio_5", "量比", unit="倍", minimum=0),
+            _condition("volume_ma50_ratio", "缩量（当日量 / MA50）", unit="倍", minimum=0),
             _condition("up_down_volume_ratio_20", "涨跌量比20", unit="倍", minimum=0),
             _condition("up_down_volume_ratio_50", "涨跌量比50", unit="倍", minimum=0),
             _condition("ma5_distance_pct", "收盘价距 MA5", unit="%"),
@@ -437,7 +438,7 @@ def evaluate_strategy_pool(
     sort = str(request.get("sort") or "symbol")
     if sort not in {"symbol", "price", "mrs_score", "annual_total", "quarterly_total",
                     "price_percentile_5y", "total_market_cap", "turnover_percentile_1y", "up_down_volume_ratio_20",
-                    "up_down_volume_ratio_50", "pe_ttm"}:
+                    "volume_ma50_ratio", "up_down_volume_ratio_50", "pe_ttm"}:
         raise StrategyPoolError("invalid_strategy_pool", "不支持的清单排序字段")
     order = str(request.get("direction") or "asc").lower()
     if order not in {"asc", "desc"}:

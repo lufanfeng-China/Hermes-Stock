@@ -28,7 +28,7 @@ HISTORICAL_FUNDAMENTALS = FINAL / "stock_filter_fundamental_history"
 PE_PERCENTILE_SNAPSHOT = FINAL / "stock_filter_pe_percentile_current.json"
 TURNOVER_PERCENTILE_SNAPSHOT = FINAL / "stock_filter_turnover_percentile_current.json"
 PAGE_SIZE = 50
-BASIC_MARKET_FILTERS = ("return_1d", "volume_ratio_5", "up_down_volume_ratio_20", "up_down_volume_ratio_50", "ma5_distance_pct",
+BASIC_MARKET_FILTERS = ("return_1d", "volume_ratio_5", "volume_ma50_ratio", "up_down_volume_ratio_20", "up_down_volume_ratio_50", "ma5_distance_pct",
                         "ma10_distance_pct", "ma20_distance_pct")
 HISTORICAL_LATEST_ONLY_PARAMS = frozenset({
     "industry_l2_codes", "industry_temperature_levels", "concept_codes", "concept_temperature_levels",
@@ -60,7 +60,7 @@ HISTORICAL_PARAM_LABELS = {
     "industry_l2_codes": "二级行业成员", "industry_temperature_levels": "行业温度",
     "concept_codes": "概念成员", "concept_temperature_levels": "概念温度",
 }
-SORT_FIELDS = {"symbol", "eps_ratio_5y", "rps_total", "mrs_score", "excess_return_20_pp", "composite_total", "annual_total", "quarterly_total", "price", "total_market_cap", "free_float_market_cap", "pe_ttm", "pe_percentile_5y", "price_percentile_3y", "price_percentile_5y", "turnover_percentile_1y", "up_down_volume_ratio_20", "up_down_volume_ratio_50", "ps_ttm", "return_pct", "turnover_sum"}
+SORT_FIELDS = {"symbol", "eps_ratio_5y", "rps_total", "mrs_score", "excess_return_20_pp", "composite_total", "annual_total", "quarterly_total", "price", "total_market_cap", "free_float_market_cap", "pe_ttm", "pe_percentile_5y", "price_percentile_3y", "price_percentile_5y", "turnover_percentile_1y", "volume_ma50_ratio", "up_down_volume_ratio_20", "up_down_volume_ratio_50", "ps_ttm", "return_pct", "turnover_sum"}
 FINANCIAL_SCORE_SORTS = frozenset({"composite_total", "annual_total", "quarterly_total"})
 
 
@@ -564,7 +564,7 @@ def _historical_universe(as_of_date: str) -> tuple[list[dict[str, Any]], str]:
     """
     path = HISTORICAL_FUNDAMENTALS / f"{as_of_date}.json"
     payload = _read_json(path)
-    if not payload or payload.get("as_of_date") != as_of_date or payload.get("schema_version") != "stock-filter-fundamental-history-v10":
+    if not payload or payload.get("as_of_date") != as_of_date or payload.get("schema_version") != "stock-filter-fundamental-history-v11":
         # Build only the requested trading date and cache it permanently.  A lock
         # prevents concurrent browser requests from launching duplicate scans.
         lock = HISTORICAL_FUNDAMENTALS / f"{as_of_date}.building"
@@ -768,7 +768,7 @@ def filter_response(
     except ValueError as exc:
         return {"ok": False, "error": {"code": "invalid_filter", "message": str(exc)}}
     try:
-        ranges = {k: _range(params, k) for k in ("rps_20", "rps_50", "rps_120", "rps_250", "rps_total", "mrs_score", "excess_return_5_pp", "excess_return_20_pp", "excess_return_50_pp", "excess_return_120_pp", "excess_return_250_pp", "down_market_win_rate_20", "down_market_total_excess_pp_20", "price", "total_market_cap", "free_float_market_cap", "pe_ttm", "ps_ttm", "return_1d", "return_5d", "return_20d", "volume_ratio_5", "up_down_volume_ratio_20", "up_down_volume_ratio_50", "ma5_distance_pct", "ma10_distance_pct", "ma20_distance_pct", "turnover_5_sum", "turnover_5_avg", "composite_total", "annual_total", "quarterly_total", "eps_ratio_5y")}
+        ranges = {k: _range(params, k) for k in ("rps_20", "rps_50", "rps_120", "rps_250", "rps_total", "mrs_score", "excess_return_5_pp", "excess_return_20_pp", "excess_return_50_pp", "excess_return_120_pp", "excess_return_250_pp", "down_market_win_rate_20", "down_market_total_excess_pp_20", "price", "total_market_cap", "free_float_market_cap", "pe_ttm", "ps_ttm", "return_1d", "return_5d", "return_20d", "volume_ratio_5", "volume_ma50_ratio", "up_down_volume_ratio_20", "up_down_volume_ratio_50", "ma5_distance_pct", "ma10_distance_pct", "ma20_distance_pct", "turnover_5_sum", "turnover_5_avg", "composite_total", "annual_total", "quarterly_total", "eps_ratio_5y")}
         for key in BASIC_MARKET_FILTERS:
             for suffix in ("min", "max"):
                 raw = str((params.get(f"{key}_{suffix}") or [""])[0] or "").strip()

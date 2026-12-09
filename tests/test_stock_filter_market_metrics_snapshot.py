@@ -115,7 +115,7 @@ class StockFilterMarketMetricsSnapshotTest(unittest.TestCase):
         payload = build_market_metrics(frame)
 
         # v2股价收益比；v3趋势模版；v4均线多头；v5持续天数；v6任意N日涨跌幅；v7原始价涨停事件；v8涨跌量比50；v9去极值涨跌量比20；v10三年股价分位
-        self.assertEqual(payload["schema_version"], "stock-filter-market-metrics-v10")
+        self.assertEqual(payload["schema_version"], "stock-filter-market-metrics-v11")
         self.assertIn("eps_ratio_5y", payload["metrics"]["sh:600001"])
         self.assertIn("price_percentile_3y", payload["metrics"]["sh:600001"])
         self.assertIn("trend_template_ok", payload["metrics"]["sh:600001"])

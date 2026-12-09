@@ -244,7 +244,7 @@ class StockFilterPageTest(unittest.TestCase):
         self.assertNotIn("reportReleaseReturnCell", script)
         self.assertNotIn("触发红旗数量（当季）", html)
         self.assertNotIn("redFlagCell", script)
-        self.assertIn('colspan="13"', script)
+        self.assertIn('colspan="14"', script)
         self.assertNotIn('colspan="12"', script)
         self.assertNotIn('colspan="10"', script)
 
@@ -253,7 +253,7 @@ class StockFilterPageTest(unittest.TestCase):
         script = (ROOT / "web" / "stock-filter.js").read_text(encoding="utf-8")
         header = html.split('<table class="filter-table"><thead><tr>', 1)[1].split('</tr></thead>', 1)[0]
         self.assertNotIn('RPS Total', header)
-        self.assertEqual(header.count('<th'), 13)
+        self.assertEqual(header.count('<th'), 14)
         self.assertIn('选择', header)
         self.assertIn('<th>相对大盘强弱</th>', header)
         self.assertNotIn('威科夫事件', header)

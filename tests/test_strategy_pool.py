@@ -201,6 +201,34 @@ def test_capability_catalog_exposes_manual_current_filters_only() -> None:
     assert fields["up_down_volume_ratio_50"]["unit"] == "倍"
     assert fields["up_down_volume_ratio_20"]["label"] == "涨跌量比20"
     assert fields["up_down_volume_ratio_20"]["unit"] == "倍"
+    assert fields["volume_ma50_ratio"]["label"] == "缩量（当日量 / MA50）"
+    assert fields["volume_ma50_ratio"]["unit"] == "倍"
+    assert fields["volume_ma50_ratio"]["min"] == 0
+
+
+def test_volume_ma50_ratio_condition_compiles_and_supports_result_sort():
+    captured = []
+
+    def fake_filter(params, *, candidate_keys=None, include_all_keys=False, strategy_semantics=False):
+        captured.append(params)
+        return {"ok": True, "data_as_of": "2026-11-19", "total_universe": 1,
+                "total_matched": 1, "total_pages": 1,
+                "rows": [{"market": "sz", "symbol": "000001", "volume_ma50_ratio": 0.65}],
+                "_matched_keys": [("sz", "000001")]}
+
+    result = evaluate_strategy_pool({
+        "scope": {"stock_scope": "all"},
+        "steps": [{"id": "s1", "name": "缩量", "conditions": [{
+            "field": "volume_ma50_ratio", "operator": "range", "min": None, "max": 0.7,
+        }]}],
+        "selected_step_id": "s1",
+        "sort": "volume_ma50_ratio",
+        "direction": "asc",
+    }, filterer=fake_filter)
+
+    assert captured[1]["volume_ma50_ratio_max"] == ["0.7"]
+    assert captured[1]["sort"] == ["volume_ma50_ratio"]
+    assert result["rows"][0]["volume_ma50_ratio"] == 0.65
 
 
 def test_up_down_volume_ratio_condition_compiles_and_supports_result_sort():

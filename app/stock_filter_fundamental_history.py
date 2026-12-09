@@ -179,7 +179,7 @@ def build_historical_fundamental_snapshot(*, as_of_date: str, period_frames: dic
             **pe_by_key.get(key, {}),
             **valuation,
         }
-    return {'schema_version': 'stock-filter-fundamental-history-v10', 'as_of_date': as_of_date,
+    return {'schema_version': 'stock-filter-fundamental-history-v11', 'as_of_date': as_of_date,
             'financial_information_cutoff': as_of_date,
             'revision_policy': 'conservative_current_warehouse_version',
             'valuation_price_basis': 'raw_unadjusted_close', 'stocks': stocks}

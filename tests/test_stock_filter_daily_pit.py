@@ -41,7 +41,7 @@ def test_daily_rerun_reuses_complete_same_date_snapshot_without_scanning_or_touc
 
     day = '2026-11-13'
     target = tmp_path / f'{day}.json'
-    payload = {'schema_version': 'stock-filter-fundamental-history-v10', 'as_of_date': day,
+    payload = {'schema_version': 'stock-filter-fundamental-history-v11', 'as_of_date': day,
                'financial_information_cutoff': day, 'valuation_price_basis': 'raw_unadjusted_close',
                'financial_warehouse_signature': 'same-signature',
                'stocks': {'sz:000001': {'pe_ttm': 9}}}
@@ -72,7 +72,7 @@ def test_same_day_snapshot_is_not_reused_after_financial_warehouse_changes(tmp_p
     day = '2026-11-19'
     file = tmp_path / f'{day}.json'
     file.write_text(json.dumps({
-        'schema_version': 'stock-filter-fundamental-history-v10',
+        'schema_version': 'stock-filter-fundamental-history-v11',
         'as_of_date': day,
         'financial_information_cutoff': day,
         'financial_warehouse_signature': 'old-signature',
@@ -105,8 +105,8 @@ def test_plan_date_only_counts_current_schema_published_pit_files(tmp_path):
             'schema_version': version, 'as_of_date': day,
             'financial_information_cutoff': day, 'valuation_price_basis': 'raw_unadjusted_close',
             'stocks': {'sz:000001': {}}}), encoding='utf-8')
-    save('2026-11-10', 'stock-filter-fundamental-history-v10')
+    save('2026-11-10', 'stock-filter-fundamental-history-v11')
     save('2026-11-11', 'stock-filter-fundamental-history-v4')
     assert task_freshness('build_stock_filter_fundamental_history', tmp_path)['data_date'] == '2026-11-10'
-    save('2026-11-12', 'stock-filter-fundamental-history-v10')
+    save('2026-11-12', 'stock-filter-fundamental-history-v11')
     assert task_freshness('build_stock_filter_fundamental_history', tmp_path)['data_date'] == '2026-11-12'

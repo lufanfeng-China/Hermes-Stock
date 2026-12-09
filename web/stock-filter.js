@@ -92,6 +92,18 @@
     return '<span title="' + esc(audit).replace(/"/g, '&quot;') + '">' + label + '</span>';
   }
 
+  function volumeMa50RatioCell(row) {
+    var ratioStatus = String(row.volume_ma50_ratio_status || '');
+    var value = row.volume_ma50_ratio;
+    var valid = ratioStatus === 'ok' && value !== null && value !== undefined && Number.isFinite(Number(value));
+    var label = valid ? fixed(value, 2) : ratioStatus === 'insufficient_history' ? '样本不足' : '—';
+    var audit = '前复权截至' + (row.qfq_as_of || '未知') +
+      '｜当日量 ' + (row.volume_current == null ? '未知' : fixed(row.volume_current, 0)) +
+      '｜MA50量 ' + (row.volume_ma50 == null ? '未知' : fixed(row.volume_ma50, 0)) +
+      '｜MA50包含当日；需50个有效交易日';
+    return '<span title="' + esc(audit).replace(/"/g, '&quot;') + '">' + label + '</span>';
+  }
+
   function upDownVolumeRatioCell(row) {
     var status = String(row.up_down_volume_ratio_50_status || '');
     var value = row.up_down_volume_ratio_50;
@@ -928,7 +940,7 @@
 
   function renderRows(data) {
     if (!(data.rows || []).length) {
-      results.innerHTML = '<tr><td colspan="13" class="empty-state">没有符合当前条件的股票。可以放宽区间或点击重置后重新筛选。</td></tr>';
+      results.innerHTML = '<tr><td colspan="14" class="empty-state">没有符合当前条件的股票。可以放宽区间或点击重置后重新筛选。</td></tr>';
       return;
     }
     results.innerHTML = data.rows.map(function (row) {
@@ -945,6 +957,7 @@
         '<td class="num" title="' + esc(basicMarketTitle(row)).replace(/"/g, '&quot;') + '">' + priceCell(row, data.data_as_of) + '</td>' +
         '<td>' + valuationCell(row) + '</td>' +
         '<td class="num">' + turnoverCell(row, data.data_as_of) + '</td>' +
+        '<td class="num">' + volumeMa50RatioCell(row) + '</td>' +
         '<td class="num">' + trimmedUpDownVolumeRatio20Cell(row) + '</td>' +
         '<td class="num">' + upDownVolumeRatioCell(row) + '</td>' +
         '<td>' + relativeStrengthCell(row) + '</td>' +
@@ -1054,7 +1067,7 @@
     var percent = Math.max(0, Math.min(100, Number(progress && progress.percent) || 0));
     var stage = progress && progress.stage || '正在准备历史快照';
     status.textContent = '正在生成历史快照：' + stage + '（' + percent + '%），将自动重试。';
-    results.innerHTML = '<tr><td colspan="13" class="empty-state"><div>首次选择该交易日需生成公告日 point-in-time 快照；页面会自动刷新，无需重复点击。</div><progress value="' + percent + '%" max="100"></progress><strong> ' + percent + '%</strong></td></tr>';
+    results.innerHTML = '<tr><td colspan="14" class="empty-state"><div>首次选择该交易日需生成公告日 point-in-time 快照；页面会自动刷新，无需重复点击。</div><progress value="' + percent + '%" max="100"></progress><strong> ' + percent + '%</strong></td></tr>';
     pages.innerHTML = '';
     if (historicalRetryTimer) window.clearTimeout(historicalRetryTimer);
     historicalRetryTimer = window.setTimeout(function () {
@@ -1078,7 +1091,7 @@
     openIndustryDistribution.disabled = true;
     latestIndustryDistribution = null;
     if (industryDistributionDialog.open) industryDistributionDialog.close();
-    results.innerHTML = '<tr><td colspan="13" class="empty-state">正在加载筛选结果…</td></tr>';
+    results.innerHTML = '<tr><td colspan="14" class="empty-state">正在加载筛选结果…</td></tr>';
     pages.innerHTML = '';
     try {
       var response = await fetch('/api/stock-filter?' + requestParams(currentPage).toString());
@@ -1095,7 +1108,7 @@
       matchCount.textContent = '—';
       status.classList.add('error');
       status.textContent = error.message;
-      results.innerHTML = '<tr><td colspan="13" class="empty-state">无法读取筛选结果。请检查数据快照后重试。</td></tr>';
+      results.innerHTML = '<tr><td colspan="14" class="empty-state">无法读取筛选结果。请检查数据快照后重试。</td></tr>';
     }
   }
 

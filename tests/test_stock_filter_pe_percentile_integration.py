@@ -75,7 +75,7 @@ def test_historical_builder_projects_same_day_pe_evidence():
     result=build_historical_fundamental_snapshot(as_of_date='2025-04-18',period_frames=reports,raw_close_by_symbol={'000001':10},market_by_symbol={'000001':'sz'},industry_by_key={},pe_by_key=evidence)
     assert result['stocks']['sz:000001']['pe_percentile_5y'] == 25.0
     assert result['stocks']['sz:000001']['pe_percentile_5y_price_date'] == '2025-04-18'
-    assert result['schema_version'] == 'stock-filter-fundamental-history-v10'
+    assert result['schema_version'] == 'stock-filter-fundamental-history-v11'
 
 
 def test_historical_raw_scan_retains_pre_window_bar_and_ignores_future_bar():

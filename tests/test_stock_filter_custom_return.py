@@ -31,7 +31,7 @@ def test_snapshot_keeps_only_251_latest_valid_qfq_closes_for_dynamic_return():
     })
     payload = build_market_metrics(frame, annual_eps={})
     metric = payload['metrics']['sz:002370']
-    assert payload['schema_version'] == 'stock-filter-market-metrics-v10'
+    assert payload['schema_version'] == 'stock-filter-market-metrics-v11'
     assert len(metric['return_close_history']) == 251
     assert metric['return_close_history'][0] == 10.0
     assert metric['return_close_history'][-1] == 260.0

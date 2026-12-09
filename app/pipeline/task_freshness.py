@@ -144,7 +144,7 @@ def task_freshness(task_id: str, root: Path = ROOT) -> dict[str, str | None]:
                 stat = file.stat()
                 with file.open('rb') as source:
                     header = source.read(256)
-                if b'stock-filter-fundamental-history-v10' not in header:
+                if b'stock-filter-fundamental-history-v11' not in header:
                     continue
                 if _valid_pit_publication(str(file), day, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns):
                     return {'data_date': day, 'label': label}
@@ -174,7 +174,7 @@ def _valid_pit_publication(path: str, day: str, inode: int, size: int, mtime_ns:
         payload = json.loads(Path(path).read_text(encoding='utf-8'))
     except (OSError, ValueError):
         return False
-    return (isinstance(payload, dict) and payload.get('schema_version') == 'stock-filter-fundamental-history-v10'
+    return (isinstance(payload, dict) and payload.get('schema_version') == 'stock-filter-fundamental-history-v11'
             and payload.get('as_of_date') == day and payload.get('financial_information_cutoff') == day
             and payload.get('valuation_price_basis') == 'raw_unadjusted_close'
             and isinstance(payload.get('stocks'), dict) and bool(payload['stocks']))

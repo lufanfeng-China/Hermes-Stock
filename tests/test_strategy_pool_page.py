@@ -19,7 +19,7 @@ def test_strategy_pool_page_has_auditable_workbench_contract() -> None:
         assert token in html
     for heading in ("股票", "现价", "MRS", "五年健康", "当季健康", "换手分位", "PE-TTM", "波峰波谷结构", "二级行业"):
         assert heading in html
-    assert "strategy-pool.js?v=20261130-evaluation-queue-v1" in html
+    assert "strategy-pool.js?v=20261130-volume-ma50-ratio-v1" in html
 
 
 def test_strategy_pool_removes_only_screenshot_marked_copy() -> None:
@@ -261,6 +261,18 @@ def test_strategy_pool_renders_turnover_first_cross_compound_inputs() -> None:
         assert token in script
 
 
+def test_strategy_pool_renders_volume_ma50_ratio_column_and_sort() -> None:
+    html = HTML_PATH.read_text(encoding="utf-8")
+    script = JS_PATH.read_text(encoding="utf-8")
+    assert '<option value="volume_ma50_ratio">缩量比</option>' in html
+    assert '<th><button data-sort="volume_ma50_ratio">缩量比</button></th>' in html
+    assert 'volumeMa50RatioCell(row)' in script
+    assert 'row.volume_ma50' in script
+    assert 'row.volume_current' in script
+    assert 'colspan="15"' in html
+    assert 'colspan="15"' in script
+
+
 def test_strategy_pool_renders_up_down_volume_ratio_column_and_sort() -> None:
     html = HTML_PATH.read_text(encoding="utf-8")
     script = JS_PATH.read_text(encoding="utf-8")
@@ -274,7 +286,7 @@ def test_strategy_pool_renders_up_down_volume_ratio_column_and_sort() -> None:
     assert 'row.up_down_volume_ratio_20' in script
     assert 'row.up_volume_max_removed_22' in script
     assert 'row.down_volume_max_removed_22' in script
-    assert 'colspan="14"' in script
+    assert 'colspan="15"' in script
 
 
 def test_strategy_pool_renders_price_percentile_market_cap_and_industry_temperature_columns() -> None:
@@ -291,8 +303,8 @@ def test_strategy_pool_renders_price_percentile_market_cap_and_industry_temperat
     assert 'row.industry_temperature_change' in script
     assert 'row.industry_temperature_trend_label' in script
     assert 'row.industry_temperature_as_of' in script
-    assert 'colspan="14"' in html
-    assert 'colspan="14"' in script
+    assert 'colspan="15"' in html
+    assert 'colspan="15"' in script
 
 
 def test_strategy_pool_header_matches_stock_analysis_navigation_format() -> None:

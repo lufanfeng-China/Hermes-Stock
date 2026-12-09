@@ -29,6 +29,43 @@ def test_daily_return_volume_ratio_and_signed_ma_distance_use_valid_qfq_bars():
     assert metric['ma20'] == 10.05
 
 
+def test_volume_ma50_ratio_includes_current_bar_and_requires_50_valid_sessions():
+    volumes = [float(value) for value in range(1, 51)]
+    metric = build_market_metrics(_frame([10.] * 50, volumes), annual_eps={})['metrics']['sz:002370']
+    assert metric['volume_current'] == 50.0
+    assert metric['volume_ma50'] == 25.5
+    assert metric['volume_ma50_ratio'] == round(50.0 / 25.5, 4)
+    assert metric['volume_ma50_ratio_status'] == 'ok'
+    assert metric['volume_ma50_ratio_window'] == 50
+    assert metric['volume_ma50_ratio_includes_current'] is True
+
+    short = build_market_metrics(_frame([10.] * 49, [100.] * 49), annual_eps={})['metrics']['sz:002370']
+    assert short['volume_ma50_ratio'] is None
+    assert short['volume_ma50_ratio_status'] == 'insufficient_history'
+
+
+def test_volume_ma50_ratio_filters_full_universe_before_pagination_and_excludes_missing():
+    rows = [
+        {'market': 'sz', 'symbol': '000001', 'annual_dimensions': {}, 'quarterly_dimensions': {},
+         'qfq_as_of': '2026-11-12', 'volume_ma50_ratio': 0.65},
+        {'market': 'sz', 'symbol': '000002', 'annual_dimensions': {}, 'quarterly_dimensions': {},
+         'qfq_as_of': '2026-11-12', 'volume_ma50_ratio': 1.10},
+        {'market': 'sz', 'symbol': '000003', 'annual_dimensions': {}, 'quarterly_dimensions': {},
+         'qfq_as_of': '2026-11-12', 'volume_ma50_ratio': None},
+    ]
+    with patch('app.stock_filter._universe', return_value=(rows, '2026-11-12')):
+        result = filter_response({
+            'volume_ma50_ratio_max': ['0.7'],
+            'sort': ['volume_ma50_ratio'],
+            'order': ['asc'],
+        })
+    assert result['ok'] is True
+    assert result['total_matched'] == 1
+    assert result['rows'][0]['symbol'] == '000001'
+    assert result['rows'][0]['volume_ma50_ratio'] == 0.65
+    assert result['excluded_missing'] == 1
+
+
 def test_insufficient_history_and_zero_previous_volume_do_not_create_ratios():
     short = build_market_metrics(_frame([10.] * 4 + [11.], [100.] * 5), annual_eps={})['metrics']['sz:002370']
     assert short['ma5_distance_pct'] is not None
@@ -171,7 +208,7 @@ def test_historical_projection_keeps_market_fields_and_rejects_legacy_schema():
         as_of_date='2026-11-12', period_frames={'2025A': frame},
         raw_close_by_symbol={'002370': 4.63}, market_by_symbol={'002370': 'sz'},
         industry_by_key={}, market_metrics_by_key={'sz:002370': market})
-    assert snapshot['schema_version'] == 'stock-filter-fundamental-history-v10'
+    assert snapshot['schema_version'] == 'stock-filter-fundamental-history-v11'
     row = snapshot['stocks']['sz:002370']
     assert all(row[field] == 1. for field in BASIC_MARKET_FIELDS)
     assert all(row[field] == 1. for field in UP_DOWN_VOLUME_RATIO_FIELDS)
@@ -183,7 +220,7 @@ def test_historical_projection_keeps_market_fields_and_rejects_legacy_schema():
 def test_basic_market_controls_are_in_sidebar_and_explain_sign_and_volume_baseline():
     html = (Path(__file__).resolve().parents[1] / 'web/stock-filter.html').read_text(encoding='utf-8')
     group = html.split('data-filter-group="market"', 1)[1].split('</fieldset>', 1)[0]
-    for field in ('return_1d', 'volume_ratio_5', 'ma5_distance_pct', 'ma10_distance_pct', 'ma20_distance_pct'):
+    for field in ('return_1d', 'volume_ratio_5', 'volume_ma50_ratio', 'ma5_distance_pct', 'ma10_distance_pct', 'ma20_distance_pct'):
         assert f'name="{field}_min"' in group
         assert f'name="{field}_max"' in group
     assert '<p class="filter-note">以下涨跌、量比及均线距离' not in group
@@ -201,6 +238,22 @@ def test_result_price_cell_exposes_filtered_market_evidence_on_hover():
     assert 'row.ma5_distance_pct' in script
     assert 'row.ma10_distance_pct' in script
     assert 'row.ma20_distance_pct' in script
+
+
+def test_volume_ma50_ratio_control_column_sort_and_audit_evidence_are_wired():
+    root = Path(__file__).resolve().parents[1]
+    html = (root / 'web/stock-filter.html').read_text(encoding='utf-8')
+    script = (root / 'web/stock-filter.js').read_text(encoding='utf-8')
+    group = html.split('data-filter-group="market"', 1)[1].split('</fieldset>', 1)[0]
+    assert 'name="volume_ma50_ratio_min"' in group
+    assert 'name="volume_ma50_ratio_max"' in group
+    assert '缩量（当日量 / MA50）' in group
+    assert '<th class="num">缩量比</th>' in html
+    assert '<option value="volume_ma50_ratio"' in html
+    assert 'volumeMa50RatioCell(row)' in script
+    assert 'row.volume_ma50' in script
+    assert 'row.volume_current' in script
+    assert 'colspan="14"' in script
 
 
 def test_up_down_volume_ratio_control_column_and_audit_evidence_are_wired():
@@ -222,4 +275,4 @@ def test_up_down_volume_ratio_control_column_and_audit_evidence_are_wired():
     assert 'row.up_down_volume_ratio_20' in script
     assert 'row.up_volume_max_removed_22' in script
     assert 'row.down_volume_max_removed_22' in script
-    assert 'colspan="13"' in script
+    assert 'colspan="14"' in script

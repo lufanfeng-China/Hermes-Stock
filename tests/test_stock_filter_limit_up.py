@@ -102,7 +102,7 @@ def test_market_snapshot_merges_raw_limit_up_evidence_and_advances_schema():
         'limit_up_history_bars': 25,
     }}
     payload = build_market_metrics(frame, annual_eps={}, raw_limit_up=raw)
-    assert payload['schema_version'] == 'stock-filter-market-metrics-v10'
+    assert payload['schema_version'] == 'stock-filter-market-metrics-v11'
     assert payload['metrics']['sz:000001']['limit_up_recent_days_ago'] == 3
 
 

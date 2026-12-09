@@ -59,11 +59,11 @@ class StockFilterTurnoverPageTest(unittest.TestCase):
         self.assertIn(">换手分位</th>", header)
         self.assertNotIn("一年换手率分位", header)
         self.assertIn("turnoverCell(row, data.data_as_of)", js)
-        self.assertEqual(header.count("<th"), 13)
+        self.assertEqual(header.count("<th"), 14)
         rows = js[js.index('function renderRows('):js.index('function renderIndustryDistribution(')]
-        self.assertEqual(len(re.findall(r'<td[^>]*>', rows[rows.index("return '<tr>'"):])) , 13)
-        self.assertNotIn('colspan="14"', js)
-        self.assertEqual(js.count('colspan="13"'), 4)
+        self.assertEqual(len(re.findall(r'<td[^>]*>', rows[rows.index("return '<tr>'"):])) , 14)
+        self.assertNotIn('colspan="13"', js)
+        self.assertEqual(js.count('colspan="14"'), 4)
         self.assertIn("历史", html)
         self.assertIn("换手率", html)
 
