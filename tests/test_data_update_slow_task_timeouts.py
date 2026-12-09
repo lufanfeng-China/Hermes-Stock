@@ -18,13 +18,17 @@ def test_long_builders_get_a_hour_and_everything_else_keeps_thirty_minutes():
     assert set(LONG_TASK_TIMEOUTS) == {"build_stock_filter_fundamental_history", "build_wyckoff_snapshot", "build_swing_snapshot", "build_swing_state_runs", "build_concept_temperature", "build_industry_temperature", "update_financial_sector_external"}
 
 
-def test_runner_uses_the_per_task_timeout_for_both_subprocess_paths():
-    source = (ROOT / "app" / "pipeline" / "runner.py").read_text(encoding="utf-8")
+def test_runner_uses_the_per_task_timeout_for_shared_process_runner():
+    runner_source = (ROOT / "app" / "pipeline" / "runner.py").read_text(encoding="utf-8")
+    process_source = (ROOT / "app" / "platform_process.py").read_text(encoding="utf-8")
 
-    assert "timeout = _task_timeout(step_name)" in source
-    assert "timeout=timeout," in source          # subprocess.run 路径
-    assert "process.wait(timeout=timeout)" in source
-    assert "timeout=1800," not in source         # 不再有硬编码超时
+    assert "timeout = _task_timeout(step_name)" in runner_source
+    assert "return run_process(" in runner_source
+    assert "timeout=timeout," in runner_source
+    assert "process.kill()" in process_source
+    assert "process.wait()" in process_source
+    assert "subprocess.Popen(" not in runner_source
+    assert "timeout=1800," not in runner_source
 
 
 def test_industry_temperature_is_registered_in_chain_and_retry_subset():

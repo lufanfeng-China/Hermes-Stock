@@ -18,12 +18,12 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 from app.concept_temperature import (attach_temperature_streaks, build_temperature_rows,
                                      fill_member_names, parse_tdx_concept_mapping, prepare_series)
-from app.config import TDX_QFQ_EXPORT_DIR
+from app.config import DERIVED_FINAL_DIR, TDX_QFQ_EXPORT_DIR
 from app.tdx.qfq_kline import load_tdx_qfq_daily
 
-CONCEPT_MAPPING_PATH = Path('/mnt/c/new_tdx64/T0002/export/概念板块.txt')
-INDUSTRY_MAPPING_PATH = PROJECT_ROOT / 'data/derived/datasets/final/snapshot_stock_industry_membership.json'
-FINAL_DIR = PROJECT_ROOT / 'data/derived/datasets/final'
+CONCEPT_MAPPING_PATH = TDX_QFQ_EXPORT_DIR / '概念板块.txt'
+INDUSTRY_MAPPING_PATH = DERIVED_FINAL_DIR / 'snapshot_stock_industry_membership.json'
+FINAL_DIR = DERIVED_FINAL_DIR
 WINDOWS = (3, 5, 10, 20, 60)
 STREAK_LOOKBACK = 60
 # 热度分趋势与档位历史共用最近 60 个交易日的计算，避免重复读取全市场日线。
@@ -172,13 +172,33 @@ def default_jobs(window_count: int, frames_mb: int) -> int:
     return max(1, min(window_count, multiprocessing.cpu_count() // 2, by_memory, 5))
 
 
-def build_windows(target_windows, mapping, frames, as_of, min_members, jobs=1, prepared=None):
-    """按窗口并行计算；jobs<=1 或只有一个窗口时走原来的串行路径。
+def _windows_serial_notice(requested: int | str) -> str:
+    return f'Windows 原生模式禁用 fork 窗口并行：请求 jobs={requested}，强制 jobs=1'
 
-    采用 fork + 独立进程：frames 在 fork 时被继承（写时复制），不需要 pickle
+
+def resolve_jobs(requested_jobs: int, window_count: int, frames_mb: int,
+                 platform_name: str | None = None) -> tuple[int, str | None]:
+    """Resolve window concurrency without ever selecting fork on native Windows."""
+    platform = os.name if platform_name is None else platform_name
+    if platform == 'nt':
+        requested = requested_jobs if requested_jobs > 0 else 'auto'
+        return 1, _windows_serial_notice(requested)
+    jobs = requested_jobs if requested_jobs > 0 else default_jobs(window_count, frames_mb)
+    return jobs, None
+
+
+def build_windows(target_windows, mapping, frames, as_of, min_members, jobs=1, prepared=None,
+                  platform_name: str | None = None):
+    """按窗口计算；Windows 强制串行，POSIX 可使用 fork 窗口并行。
+
+    POSIX 并行采用 fork + 独立进程：frames 在 fork 时被继承（写时复制），不需要 pickle
     5,500 个 DataFrame；每个子进程把该窗口的产物写成临时 JSON，父进程再合并。
     """
     windows = sorted(target_windows)
+    platform = os.name if platform_name is None else platform_name
+    if platform == 'nt' and jobs != 1:
+        print(_windows_serial_notice(jobs), flush=True)
+        jobs = 1
     if jobs <= 1 or len(windows) == 1:
         built = {}
         for window in windows:
@@ -234,7 +254,7 @@ def main() -> None:
     parser.add_argument('--scope', choices=sorted(SCOPES), default='concept', help='concept (default) or industry')
     parser.add_argument('--min-members', type=int, help='override the per-scope minimum member count')
     parser.add_argument('--jobs', type=int, default=0,
-                        help='并行窗口数（0=按 CPU 自动，1=串行）；仅有 --window 时无意义')
+                        help='并行窗口数（0=按 CPU 自动，1=串行；Windows 原生模式始终为 1）；仅有 --window 时无意义')
     args = parser.parse_args()
     config = SCOPES[args.scope]
     min_members = args.min_members or config['min_members']
@@ -254,8 +274,11 @@ def main() -> None:
     as_of = max(frame.index.max() for frame in frames.values())
     frames = {symbol: frame for symbol, frame in frames.items() if frame.index.max() == as_of}
     prepared = prepare_series(frames)
-    jobs = args.jobs if args.jobs > 0 else default_jobs(len(target_windows), frames_memory_mb(frames))
-    print(f'可用内存 {_available_memory_mb()} MB，frames {frames_memory_mb(frames)} MB → 窗口并发 {jobs}', flush=True)
+    frames_mb = frames_memory_mb(frames)
+    jobs, platform_notice = resolve_jobs(args.jobs, len(target_windows), frames_mb)
+    if platform_notice:
+        print(platform_notice, flush=True)
+    print(f'可用内存 {_available_memory_mb()} MB，frames {frames_mb} MB → 窗口并发 {jobs}', flush=True)
     windows = build_windows(target_windows, mapping, frames, as_of, min_members, jobs=jobs, prepared=prepared)
     payload = {
         'dataset_name': config['dataset_name'],

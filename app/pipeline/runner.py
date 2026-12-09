@@ -2,10 +2,10 @@
 import subprocess
 import threading
 import time
-from pathlib import Path
-from types import SimpleNamespace
 from typing import cast
 
+from app.config import PROJECT_ROOT, TONGDAXIN_PYTHON
+from app.platform_process import run_process
 from app.pipeline.state import (
     DATA_UPDATE_LOCK, DATA_UPDATE_JOB_STATE, DATA_UPDATE_JOB_STATE_LOCK,
     DATA_UPDATE_OUTPUT_TAIL_LINES, _data_update_job_snapshot, _update_data_update_job_state,
@@ -23,9 +23,6 @@ from app.pipeline.commands import (
 from app.pipeline.task_eta import record_success_duration
 
 from app.data.rps_history import _load_rps_history_dataset, _load_rps_trading_days, _load_stock_rps_history_dataset
-
-PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
-TONGDAXIN_PYTHON = "/home/lufanfeng/.venvs/moontdx-china-stock-data/bin/python"
 
 # 默认单任务超时 30 分钟。温度类构建要读 5,400 只前复权日线并回溯 146 个交易日,
 # 实测 17-25 分钟,余量不足以覆盖机器变慢或映射扩张,因此单独放宽到 60 分钟。
@@ -155,37 +152,17 @@ def _run_data_update_command(
     step_name: str,
     command: list[str],
     progress_callback=None,
-) -> SimpleNamespace:
+) -> subprocess.CompletedProcess[str]:
     timeout = _task_timeout(step_name)
-    if progress_callback is None:
-        return subprocess.run(
-            command,
-            cwd=str(PROJECT_ROOT),
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-        )
-    process = subprocess.Popen(
+    stdout_callback = None
+    if progress_callback is not None:
+        stdout_callback = lambda line: progress_callback(step_name, line)
+    return run_process(
         command,
-        cwd=str(PROJECT_ROOT),
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        bufsize=1,
+        cwd=PROJECT_ROOT,
+        timeout=timeout,
+        stdout_callback=stdout_callback,
     )
-    stdout_lines: list[str] = []
-    stderr_text = ""
-    try:
-        assert process.stdout is not None
-        for line in process.stdout:
-            stdout_lines.append(line)
-            progress_callback(step_name, line.rstrip('\n'))
-        stderr_text = process.stderr.read() if process.stderr is not None else ""
-        returncode = process.wait(timeout=timeout)
-    except Exception:
-        process.kill()
-        raise
-    return SimpleNamespace(returncode=returncode, stdout="".join(stdout_lines), stderr=stderr_text)
 
 
 GOOD_STOCK_TASKS = {'build_good_stock_financial_snapshot', 'build_good_stock_undervaluation_current'}
@@ -367,7 +344,7 @@ def run_full_data_update(progress_callback=None, retry_failed: bool = False) -> 
             })
             raise DataUpdateStepError(
                 step_name,
-                f'{step_name} 超时（超过 1800 秒），数据更新已停止或失败',
+                f'{step_name} 超时（超过 {exc.timeout:g} 秒），数据更新已停止或失败',
                 stdout_tail=stdout_tail,
                 stderr_tail=stderr_tail,
             ) from exc

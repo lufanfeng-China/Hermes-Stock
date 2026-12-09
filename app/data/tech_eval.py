@@ -1,8 +1,7 @@
 """Technical evaluation data loading."""
 import json
-from pathlib import Path
+from app.config import DERIVED_FINAL_DIR
 
-DERIVED_FINAL_DIR = Path(__file__).resolve().parent.parent.parent / "data" / "derived" / "datasets" / "final"
 
 def _load_tech_eval() -> dict:
     """Load technical evaluation data, keyed by 6-digit symbol."""

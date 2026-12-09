@@ -3,22 +3,37 @@ from __future__ import annotations
 
 import os
 import sys
-import threading
 from pathlib import Path
+
+from app.platform_paths import PlatformPaths, resolve_platform_paths
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-# Paths
-TONGDAXIN_PYTHON = "/home/lufanfeng/.venvs/moontdx-china-stock-data/bin/python"
-TONGDAXIN_DIR = "/home/lufanfeng/tdx_data"
-# Daily OHLCV exported by Tongdaxin with the client set to 前复权.
-TDX_QFQ_EXPORT_DIR = Path("/mnt/c/new_tdx64/T0002/export")
+# Centralized project and external paths. Filesystem existence is validated only
+# by the feature that consumes each path, never during module import.
+PLATFORM_PATHS: PlatformPaths = resolve_platform_paths(project_root=PROJECT_ROOT)
+DATA_DIR = PLATFORM_PATHS.data_dir
+TDX_INSTALL_DIR = PLATFORM_PATHS.tdx_install_dir
+TDX_DAILY_DIR = PLATFORM_PATHS.tdx_daily_dir
+TDX_QFQ_EXPORT_DIR = PLATFORM_PATHS.tdx_qfq_export_dir
+TDX_CW_DIR = PLATFORM_PATHS.tdx_cw_dir
+TDX_BLOCKNEW_DIR = PLATFORM_PATHS.tdx_blocknew_dir
+TDX_HQ_CACHE_DIR = PLATFORM_PATHS.tdx_hq_cache_dir
+TDX_SIGNALS_DIR = PLATFORM_PATHS.tdx_signals_dir
+OUTPUT_DIR = PLATFORM_PATHS.output_dir
+KRONOS_ROOT = PLATFORM_PATHS.kronos_root
+
+# Compatibility names retained while in-scope callers migrate to the explicit
+# path names above. Child project commands always use the active interpreter.
+TONGDAXIN_PYTHON = sys.executable
+TONGDAXIN_DIR = str(TDX_DAILY_DIR)
+
 WEB_ROOT = PROJECT_ROOT / "web"
-DERIVED_FINAL_DIR = PROJECT_ROOT / "data" / "derived" / "datasets" / "final"
-WATCHLIST_PATH = PROJECT_ROOT / "data" / "derived" / "watchlist.json"
-CAPITAL_FLOW_CACHE = PROJECT_ROOT / "data" / "derived" / "cache" / "capital_flow" / "capital_flow_full.json"
+DERIVED_FINAL_DIR = DATA_DIR / "derived" / "datasets" / "final"
+WATCHLIST_PATH = DATA_DIR / "derived" / "watchlist.json"
+CAPITAL_FLOW_CACHE = DATA_DIR / "derived" / "cache" / "capital_flow" / "capital_flow_full.json"
 
 # Defaults
 DEFAULT_SYMBOL = "601600"

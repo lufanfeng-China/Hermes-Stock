@@ -3,7 +3,9 @@ import json, os, yaml
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
-_CACHE_DIR = Path(__file__).resolve().parent.parent / "data" / "derived" / "cache" / "competitive_edge"
+from app.config import DATA_DIR
+
+_CACHE_DIR = DATA_DIR / "derived" / "cache" / "competitive_edge"
 _STALE_DAYS = 180
 _CACHE: dict[str, dict] = {}
 

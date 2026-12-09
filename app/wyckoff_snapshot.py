@@ -14,6 +14,7 @@ from pathlib import Path
 import tempfile
 from typing import Callable
 
+from app.config import DATA_DIR, TDX_QFQ_EXPORT_DIR
 from app.tdx.qfq_kline import load_tdx_qfq_daily
 from app.wyckoff_events import clean_wyckoff_bars
 from scripts.audit_wyckoff_event_quality import discover, fast_events
@@ -21,9 +22,9 @@ from scripts.sync_tdx_qfq_exports import latest_bar_date
 
 SCHEMA_VERSION = 'wyckoff-signals-v1'
 RULE_VERSION = 'wyckoff-approved-20261103-v1'
-DEFAULT_EXPORT_DIR = Path('/mnt/c/new_tdx64/T0002/export')
-DEFAULT_OUTPUT_DIR = Path(__file__).resolve().parents[1] / 'data/derived/datasets/final'
-DEFAULT_SYNC_MANIFEST = Path(__file__).resolve().parents[1] / 'data/derived/cache/tdx_qfq_export_sync.json'
+DEFAULT_EXPORT_DIR = TDX_QFQ_EXPORT_DIR
+DEFAULT_OUTPUT_DIR = DATA_DIR / 'derived/datasets/final'
+DEFAULT_SYNC_MANIFEST = DATA_DIR / 'derived/cache/tdx_qfq_export_sync.json'
 
 
 def _atomic_json(path: Path, value: dict) -> None:

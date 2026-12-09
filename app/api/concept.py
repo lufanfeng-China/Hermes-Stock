@@ -4,11 +4,9 @@ from __future__ import annotations
 
 import json
 from http import HTTPStatus
-from pathlib import Path
 from typing import Any
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DERIVED_FINAL_DIR = PROJECT_ROOT / "data" / "derived" / "datasets" / "final"
+from app.config import DERIVED_FINAL_DIR
 
 
 def _load_tech_eval() -> dict:

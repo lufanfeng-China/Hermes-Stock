@@ -7,13 +7,13 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from app.config import DERIVED_FINAL_DIR
 from app.financial.industry_metric_snapshot import DERIVED_CHANGE_METRICS, POINT_IN_TIME_METRICS, SUPPORTED_METRICS
 
-ROOT = Path(__file__).resolve().parents[2]
-CURRENT_SNAPSHOT = ROOT / "data" / "derived" / "datasets" / "final" / "dataset_industry_metric_peers_current.json"
+CURRENT_SNAPSHOT = DERIVED_FINAL_DIR / "dataset_industry_metric_peers_current.json"
 # Temporary compatibility source while the independent peer snapshot publication is
 # rolled out.  It is read-only and never causes reports to be materialized at request time.
-SNAPSHOT = ROOT / "data" / "derived" / "datasets" / "final" / "strict_financial_health_snapshot_2025A__2026Q2.json"
+SNAPSHOT = DERIVED_FINAL_DIR / "strict_financial_health_snapshot_2025A__2026Q2.json"
 
 METRIC_METADATA = {
     "revenue": ("营业收入", "元", "营业收入", "%"),

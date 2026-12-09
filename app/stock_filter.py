@@ -6,15 +6,17 @@ from __future__ import annotations
 
 from functools import lru_cache
 import json
+import os
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, TypedDict
 from datetime import date, datetime
 import subprocess
 import sys
 
 import pandas as pd
 
+from app.config import DERIVED_FINAL_DIR, PROJECT_ROOT
 from app.stock_filter_history_progress import read_progress
 from app.stock_filter_market_snapshot import (BASIC_MARKET_FIELDS, LIMIT_UP_FIELDS,
                                               PRICE_PERCENTILE_FIELDS, TREND_TEMPLATE_FIELDS,
@@ -22,8 +24,8 @@ from app.stock_filter_market_snapshot import (BASIC_MARKET_FIELDS, LIMIT_UP_FIEL
 from app.stock_filter_scope import filter_rows_by_scope, stock_scope_index
 import math
 
-ROOT = Path(__file__).resolve().parent.parent
-FINAL = ROOT / "data" / "derived" / "datasets" / "final"
+ROOT = PROJECT_ROOT
+FINAL = DERIVED_FINAL_DIR
 HISTORICAL_FUNDAMENTALS = FINAL / "stock_filter_fundamental_history"
 PE_PERCENTILE_SNAPSHOT = FINAL / "stock_filter_pe_percentile_current.json"
 TURNOVER_PERCENTILE_SNAPSHOT = FINAL / "stock_filter_turnover_percentile_current.json"
@@ -556,6 +558,46 @@ def _wyckoff_match(events: list[dict], types: set[str], statuses: set[str], sinc
                 and (not (event.get("invalidated_by") or {}).get("date") or event["invalidated_by"]["date"] <= day)]
     return max(eligible, key=lambda event: event["date"], default=None)
 
+class _BackgroundProcessOptions(TypedDict, total=False):
+    start_new_session: bool
+    creationflags: int
+
+
+def _background_process_options(os_name: str | None = None) -> _BackgroundProcessOptions:
+    platform_name = os.name if os_name is None else os_name
+    if platform_name == "nt":
+        detached = getattr(subprocess, "DETACHED_PROCESS", 0x00000008)
+        new_group = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
+        return {"creationflags": detached | new_group}
+    return {"start_new_session": True}
+
+
+def _spawn_historical_builder(as_of_date: str, lock: Path) -> subprocess.Popen:
+    command = [
+        sys.executable,
+        str(ROOT / "scripts" / "build_stock_filter_fundamental_history.py"),
+        "--trading-day",
+        as_of_date,
+        "--adopt-lock",
+    ]
+    log_path = HISTORICAL_FUNDAMENTALS / f"{as_of_date}.log"
+    try:
+        with log_path.open("a", encoding="utf-8") as log:
+            return subprocess.Popen(
+                command,
+                cwd=ROOT,
+                stdout=log,
+                stderr=subprocess.STDOUT,
+                **_background_process_options(),
+            )
+    except BaseException:
+        try:
+            lock.unlink()
+        except FileNotFoundError:
+            pass
+        raise
+
+
 def _historical_universe(as_of_date: str) -> tuple[list[dict[str, Any]], str]:
     """Load one immutable point-in-time fundamental snapshot.
 
@@ -569,13 +611,12 @@ def _historical_universe(as_of_date: str) -> tuple[list[dict[str, Any]], str]:
         # prevents concurrent browser requests from launching duplicate scans.
         lock = HISTORICAL_FUNDAMENTALS / f"{as_of_date}.building"
         HISTORICAL_FUNDAMENTALS.mkdir(parents=True, exist_ok=True)
-        if not lock.exists():
-            try:
-                lock.touch(exist_ok=False)
-                log = open(HISTORICAL_FUNDAMENTALS / f"{as_of_date}.log", "a", encoding="utf-8")
-                subprocess.Popen([sys.executable, str(ROOT / "scripts" / "build_stock_filter_fundamental_history.py"), "--trading-day", as_of_date, "--adopt-lock"], cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
-            except FileExistsError:
-                pass
+        try:
+            lock.touch(exist_ok=False)
+        except FileExistsError:
+            pass
+        else:
+            _spawn_historical_builder(as_of_date, lock)
         raise ValueError(f"historical snapshot is building for {as_of_date}; retry after the build completes")
     stocks = payload.get("stocks") or {}
     if not isinstance(stocks, dict):

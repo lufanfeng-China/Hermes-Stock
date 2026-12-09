@@ -1,9 +1,11 @@
 import sys
 import unittest
+from pathlib import Path
 
 import pandas as pd
 
-sys.path.insert(0, "/home/lufanfeng/Project-Hermes-Stock")
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 from app.strategy.macd_backtest_engine import simulate_portfolio
 
 

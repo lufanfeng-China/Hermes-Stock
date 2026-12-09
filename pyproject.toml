@@ -1,0 +1,30 @@
+[project]
+name = "project-hermes-stock"
+version = "0.1.0"
+description = "Local A-share research dashboard and auditable data pipelines"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "mootdx==0.11.7",
+    "numpy==2.4.4",
+    "pandas==3.0.2",
+    "pyarrow==24.0.0",
+    "pymupdf==2.0",
+    "pyyaml==6.0.3",
+    "requests==2.34.2",
+]
+
+[project.optional-dependencies]
+ai = [
+    "openai==2.41.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+]
+
+[tool.uv]
+package = false
+required-environments = [
+    "sys_platform == 'win32' and platform_machine == 'AMD64'",
+]

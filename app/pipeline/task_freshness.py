@@ -13,7 +13,9 @@ from datetime import date, datetime
 from functools import lru_cache
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2] / 'data' / 'derived'
+from app.config import DATA_DIR
+
+ROOT = DATA_DIR / 'derived'
 FINAL = 'datasets/final/'
 
 # Each task points only to its own publication, not to a downstream snapshot or

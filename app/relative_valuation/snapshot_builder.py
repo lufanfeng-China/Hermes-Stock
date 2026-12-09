@@ -4,11 +4,11 @@ import json
 from pathlib import Path
 from typing import Callable
 
+from app.config import DATA_DIR
 from app.relative_valuation.data_loader import INDUSTRY_VALUATION_CURRENT_PATH, build_industry_snapshot_for_industry
 from app.search.index import load_industry_rows
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_ARCHIVE_ROOT = PROJECT_ROOT / "data" / "archive"
+DEFAULT_ARCHIVE_ROOT = DATA_DIR / "archive"
 ProgressCallback = Callable[[dict[str, object]], None]
 
 

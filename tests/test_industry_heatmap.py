@@ -118,6 +118,7 @@ class IndustryHeatmapTests(unittest.TestCase):
             heatmap.industry_heatmap_response.cache_clear()
 
         self.assertEqual("行业A", payload["selected_industries"][0]["industry_level_2_name"])
+        self.assertEqual("data/derived/datasets/final/dataset_stock_industry_current.json", payload["meta"]["source_dataset"])
         self.assertEqual("refresh_miss", payload["meta"]["cache"]["status"])
         write_cache.assert_called_once()
 

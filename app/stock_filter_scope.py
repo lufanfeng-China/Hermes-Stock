@@ -6,13 +6,13 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterable
 
+from app.config import DERIVED_FINAL_DIR, TDX_QFQ_EXPORT_DIR
 from app.concept_temperature import parse_tdx_concept_mapping
 
 
-ROOT = Path(__file__).resolve().parents[1]
-FINAL = ROOT / "data" / "derived" / "datasets" / "final"
+FINAL = DERIVED_FINAL_DIR
 INDUSTRY_PATH = FINAL / "dataset_stock_industry_current.json"
-CONCEPT_MAPPING_PATH = Path("/mnt/c/new_tdx64/T0002/export/概念板块.txt")
+CONCEPT_MAPPING_PATH = TDX_QFQ_EXPORT_DIR / "概念板块.txt"
 CONCEPT_TEMPERATURE_PATH = FINAL / "dataset_concept_temperature_current.json"
 INDUSTRY_TEMPERATURE_PATH = FINAL / "dataset_industry_temperature_current.json"
 CONCEPT_TEMPERATURE_WINDOW = 10

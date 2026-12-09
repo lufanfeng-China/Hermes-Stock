@@ -82,7 +82,7 @@ class StockScoreDataUpdateStatusContractTests(unittest.TestCase):
         with (
             mock.patch.object(pipeline_runner, "_latest_trading_day_for_refresh", return_value=None),
             mock.patch.object(pipeline_runner, 'record_success_duration'),
-            mock.patch.object(pipeline_runner.subprocess, "run", side_effect=fake_run),
+            mock.patch.object(pipeline_runner, "run_process", side_effect=fake_run),
         ):
             with self.assertRaises(pipeline_runner.DataUpdateStepError) as ctx:
                 pipeline_runner.run_full_data_update()
@@ -110,7 +110,7 @@ class StockScoreDataUpdateStatusContractTests(unittest.TestCase):
         with (
             mock.patch.object(pipeline_runner, "_latest_trading_day_for_refresh", return_value=None),
             mock.patch.object(pipeline_runner, 'record_success_duration'),
-            mock.patch.object(pipeline_runner.subprocess, "run", side_effect=fake_run),
+            mock.patch.object(pipeline_runner, "run_process", side_effect=fake_run),
         ):
             with self.assertRaises(pipeline_runner.DataUpdateStepError) as ctx:
                 pipeline_runner.run_full_data_update()

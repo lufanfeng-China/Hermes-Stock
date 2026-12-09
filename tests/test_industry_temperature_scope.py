@@ -6,6 +6,8 @@ from unittest.mock import patch
 
 import pytest
 
+from app.config import DERIVED_FINAL_DIR
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -32,7 +34,7 @@ def test_industry_mapping_is_isomorphic_to_the_concept_mapping():
     assert rows, "行业映射为空"
     assert {"concept_code", "concept_name", "symbol", "stock_name"} <= set(rows[0])
     # 不写死行业个数：以当前行业映射快照为准（会随通达信行业分类更新而变化）
-    snapshot = json.loads((ROOT / "data" / "derived" / "datasets" / "final"
+    snapshot = json.loads((DERIVED_FINAL_DIR
                            / "snapshot_stock_industry_membership.json").read_text(encoding="utf-8"))
     expected = {row["industry_level_2_code"] for row in snapshot}
     assert {row["concept_code"] for row in rows} == expected

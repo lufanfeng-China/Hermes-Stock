@@ -74,13 +74,13 @@ class DataUpdatePlanTests(unittest.TestCase):
         self.assertIn("skipped_dependency", page)
 
     def test_retry_failed_commands_include_peer_snapshot_builder(self) -> None:
-        from app.pipeline.commands import _data_update_commands
+        from app.pipeline import commands as command_module
 
-        commands = dict(_data_update_commands(trading_day=None, retry_failed=True))
+        commands = dict(command_module._data_update_commands(trading_day=None, retry_failed=True))
 
         self.assertIn("build_industry_metric_snapshot", commands)
         self.assertEqual(
-            "/home/lufanfeng/Project-Hermes-Stock/scripts/build_industry_metric_snapshot.py",
+            str(command_module.PROJECT_ROOT / "scripts/build_industry_metric_snapshot.py"),
             commands["build_industry_metric_snapshot"][1],
         )
 

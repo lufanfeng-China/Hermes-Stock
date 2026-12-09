@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pandas as pd
 
-sys.path.insert(0, "/home/lufanfeng/Project-Hermes-Stock")
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 from app.tdx.qfq_kline import align_qfq_signal_with_raw_execution, load_tdx_qfq_daily
 
 

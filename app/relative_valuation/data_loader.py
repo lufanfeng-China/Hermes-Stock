@@ -5,13 +5,13 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
+from app.config import DERIVED_FINAL_DIR
 from .classifier import classify_relative_valuation_stock
 from .industry_snapshot import build_industry_day_snapshot
 from .labels import classify_percentile_band
 from .percentiles import compute_empirical_percentile
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-INDUSTRY_VALUATION_CURRENT_PATH = PROJECT_ROOT / "data" / "derived" / "datasets" / "final" / "dataset_industry_valuation_current.json"
+INDUSTRY_VALUATION_CURRENT_PATH = DERIVED_FINAL_DIR / "dataset_industry_valuation_current.json"
 
 
 def resolve_ttm_metric_from_rows(

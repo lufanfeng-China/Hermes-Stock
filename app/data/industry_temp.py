@@ -1,8 +1,7 @@
 """Industry temperature loading."""
 import json
-from pathlib import Path
+from app.config import DERIVED_FINAL_DIR
 
-DERIVED_FINAL_DIR = Path(__file__).resolve().parent.parent.parent / "data" / "derived" / "datasets" / "final"
 
 def _load_industry_temp() -> dict:
     """Load industry temperature, keyed by industry_level_2_name -> {label, percentile}."""

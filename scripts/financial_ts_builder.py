@@ -14,7 +14,9 @@ financial_ts_builder.py
 import argparse
 import json
 import os
+import shutil
 import sys
+import tempfile
 import time
 from pathlib import Path
 from collections import defaultdict
@@ -24,14 +26,17 @@ import numpy as np
 
 # ── 路径配置 ────────────────────────────────────────────────────────────────
 PROJECT = Path(__file__).parent.parent.resolve()
-TDX_CW  = Path(os.environ.get("TDX_CW_DIR", "/home/lufanfeng/tdx_data/vipdoc/cw"))
-OUT_DIR = PROJECT / "data/derived/financial_ts/by_quarter"
-META_FP = PROJECT / "data/derived/financial_ts/meta.json"
-OUT_DIR.mkdir(parents=True, exist_ok=True)
+if str(PROJECT) not in sys.path:
+    sys.path.insert(0, str(PROJECT))
 
-# ── 通达信 Python 环境 ───────────────────────────────────────────────────────
-PYTHON_TDX = "/home/lufanfeng/.venvs/moontdx-china-stock-data/bin/python"
-sys.path.insert(0, "/home/lufanfeng/.venvs/moontdx-china-stock-data/lib/python3.12/site-packages")
+from app.config import DATA_DIR, TDX_CW_DIR, TONGDAXIN_PYTHON  # noqa: E402
+
+TDX_CW = TDX_CW_DIR
+OUT_DIR = DATA_DIR / "derived/financial_ts/by_quarter"
+META_FP = DATA_DIR / "derived/financial_ts/meta.json"
+
+# ── 通达信 Python环境 ───────────────────────────────────────────────────────
+PYTHON_TDX = TONGDAXIN_PYTHON
 
 # ── 报告期解析 ──────────────────────────────────────────────────────────────
 def parse_period(report_date: int) -> str:
@@ -124,6 +129,7 @@ def load_cw_zip(zpath: Path) -> pd.DataFrame | None:
 def write_quarter_parquet(period: str, records: list[dict]):
     """将一个季度内所有股票记录写入 Parquet，按 period 分文件。
     去重：同一 code 保留第一条（因为 zip 按新旧顺序处理，第一条 = 最新数据）。"""
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
     fp = OUT_DIR / f"{period}.parquet"
     df = pd.DataFrame(records).set_index("code")
     df = df[~df.index.duplicated(keep="first")]
@@ -135,6 +141,7 @@ def write_quarter_parquet(period: str, records: list[dict]):
 def append_quarter_parquet(period: str, records: list[dict]):
     """增量追加记录到已有 parquet 文件。跳过已存在的 code。
     返回实际新增的股票数。"""
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
     fp = OUT_DIR / f"{period}.parquet"
     new_df = pd.DataFrame(records).set_index("code")
     new_df = new_df[~new_df.index.duplicated(keep="first")]
@@ -152,6 +159,50 @@ def append_quarter_parquet(period: str, records: list[dict]):
         new_df.to_parquet(fp, index=True, engine="pyarrow", compression="snappy")
 
     return len(new_df)
+
+
+def _fsync_directory(path: Path) -> None:
+    """Persist a completed rename on POSIX; Windows cannot open directories this way."""
+    if os.name == "nt":
+        return
+    try:
+        directory_fd = os.open(path, os.O_RDONLY)
+    except OSError:
+        return
+    try:
+        os.fsync(directory_fd)
+    except OSError:
+        pass
+    finally:
+        os.close(directory_fd)
+
+
+def publish_latest_parquet(source: Path, latest: Path | None = None) -> Path:
+    """Atomically publish *source* as a regular latest.parquet file."""
+    source = Path(source)
+    latest = Path(latest) if latest is not None else source.parent / "latest.parquet"
+    latest.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=f".{latest.name}.", suffix=".tmp", dir=latest.parent
+    )
+    temporary = Path(temporary_name)
+    try:
+        temporary_handle = os.fdopen(descriptor, "wb")
+        descriptor = -1
+        with temporary_handle, source.open("rb") as source_handle:
+            shutil.copyfileobj(source_handle, temporary_handle)
+            temporary_handle.flush()
+            os.fsync(temporary_handle.fileno())
+        os.replace(temporary, latest)
+        _fsync_directory(latest.parent)
+        return latest
+    finally:
+        if descriptor >= 0:
+            os.close(descriptor)
+        try:
+            temporary.unlink()
+        except FileNotFoundError:
+            pass
 
 
 # ── Meta 维护 ────────────────────────────────────────────────────────────────
@@ -184,6 +235,7 @@ def main():
     print(f"通达信财务目录 : {TDX_CW}")
     print(f"输出目录       : {OUT_DIR}")
     print()
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
 
     # 扫描所有 gpcw zip，按文件名排序（由新到旧）
     zips = sorted(TDX_CW.glob("gpcw*.zip"), reverse=True)
@@ -204,6 +256,8 @@ def main():
     # --force 时清空已有 parquet 文件
     if args.force:
         for existing in OUT_DIR.glob("*.parquet"):
+            if existing.name == "latest.parquet":
+                continue
             existing.unlink()
         periods_seen.clear()
 
@@ -287,16 +341,14 @@ def main():
     n_new_records = sum(period_new_counts.values())
     print(f"\n写入完成！共 {n_periods} 个季度，{n_new_records} 条新记录")
 
-    # ── 写入 latest symlink
+    # ── 原子发布 latest 普通文件（Windows/OneDrive 不依赖 symlink 权限）
     all_periods = sorted(OUT_DIR.glob("*.parquet"))
     all_periods = [p for p in all_periods if p.stem != "latest"]
     if all_periods:
         latest_period = max((p.stem for p in all_periods), key=_period_order)
         latest_fp = OUT_DIR / "latest.parquet"
-        if latest_fp.exists() or latest_fp.is_symlink():
-            latest_fp.unlink()
-        latest_fp.symlink_to(f"{latest_period}.parquet", target_is_directory=False)
-        print(f"latest → {latest_period}.parquet")
+        publish_latest_parquet(OUT_DIR / f"{latest_period}.parquet", latest_fp)
+        print(f"latest file ← {latest_period}.parquet")
 
     # 更新 meta
     meta["stock_count"] = len(meta["stocks"])

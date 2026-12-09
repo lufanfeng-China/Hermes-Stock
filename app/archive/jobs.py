@@ -8,6 +8,12 @@ from pathlib import Path
 import subprocess
 from typing import Any
 
+from app.config import (
+    TDX_HQ_CACHE_DIR,
+    TDX_SIGNALS_DIR,
+    TONGDAXIN_DIR,
+    TONGDAXIN_PYTHON,
+)
 from app.tdx.parsers import (
     CONCEPT_CURRENT_DATASET,
     CONCEPT_DICTIONARY_DATASET,
@@ -23,15 +29,13 @@ from app.tdx.parsers import (
 )
 
 
-TONGDAXIN_PYTHON = "/home/lufanfeng/.venvs/moontdx-china-stock-data/bin/python"
-TONGDAXIN_DIR = "/home/lufanfeng/tdx_data"
 TARGET_MARKET = "sh"
 TARGET_SYMBOL = "601600"
 REAL_FEATURE_DATASET_NAME = "features_intraday_volume_windows"
-TDXHY_PATH = Path("/home/lufanfeng/tdx_data/T0002/hq_cache/tdxhy.cfg")
-TDXZS3_PATH = Path("/home/lufanfeng/tdx_data/T0002/hq_cache/tdxzs3.cfg")
-TDXZS_PATH = Path("/home/lufanfeng/tdx_data/T0002/hq_cache/tdxzs.cfg")
-EXTERN_SYS_PATH = Path("/home/lufanfeng/tdx_data/T0002/signals/extern_sys.txt")
+TDXHY_PATH = TDX_HQ_CACHE_DIR / "tdxhy.cfg"
+TDXZS3_PATH = TDX_HQ_CACHE_DIR / "tdxzs3.cfg"
+TDXZS_PATH = TDX_HQ_CACHE_DIR / "tdxzs.cfg"
+EXTERN_SYS_PATH = TDX_SIGNALS_DIR / "extern_sys.txt"
 
 
 def _write_json(path: Path, payload: dict[str, Any]) -> None:
@@ -146,14 +150,14 @@ def _load_industry_concept_datasets(ctx: Any) -> dict[str, list[dict[str, Any]]]
         trading_day=ctx.trading_day,
         generated_at=ctx.generated_at,
         data_cutoff_time=ctx.data_cutoff_time,
-        source_file=DEFAULT_INDUSTRY_SOURCE_FILE if str(TDXHY_PATH).startswith("/home/lufanfeng/tdx_data/") else str(TDXHY_PATH),
+        source_file=DEFAULT_INDUSTRY_SOURCE_FILE if TDXHY_PATH == TDX_HQ_CACHE_DIR / "tdxhy.cfg" else str(TDXHY_PATH),
     )
     concept_dictionary_rows, concept_current_rows, concept_snapshot_rows = build_concept_datasets(
         concept_text=load_text_file(EXTERN_SYS_PATH, preferred_encoding="gbk"),
         trading_day=ctx.trading_day,
         generated_at=ctx.generated_at,
         data_cutoff_time=ctx.data_cutoff_time,
-        source_file=DEFAULT_CONCEPT_SOURCE_FILE if str(EXTERN_SYS_PATH).startswith("/home/lufanfeng/tdx_data/") else str(EXTERN_SYS_PATH),
+        source_file=DEFAULT_CONCEPT_SOURCE_FILE if EXTERN_SYS_PATH == TDX_SIGNALS_DIR / "extern_sys.txt" else str(EXTERN_SYS_PATH),
     )
     cached = {
         "industry_current": industry_current_rows,

@@ -7,6 +7,14 @@ import sys
 from functools import lru_cache
 from pathlib import Path
 
+from app.config import (
+    DATA_DIR,
+    DERIVED_FINAL_DIR,
+    PROJECT_ROOT,
+    TDX_HQ_CACHE_DIR,
+    TDX_INSTALL_DIR,
+    TONGDAXIN_DIR,
+)
 from app.tdx.parsers import classify_concept_name_v1
 
 
@@ -17,13 +25,12 @@ TNF_NAME_SIZE = 18
 TNF_PINYIN_OFFSET = 329
 TNF_PINYIN_SIZE = 12
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_TNF_FILES = (
-    ("sh", Path("/home/lufanfeng/tdx_data/T0002/hq_cache/shs.tnf")),
-    ("sz", Path("/home/lufanfeng/tdx_data/T0002/hq_cache/szs.tnf")),
-    ("bj", Path("/home/lufanfeng/tdx_data/T0002/hq_cache/bjs.tnf")),
+    ("sh", TDX_HQ_CACHE_DIR / "shs.tnf"),
+    ("sz", TDX_HQ_CACHE_DIR / "szs.tnf"),
+    ("bj", TDX_HQ_CACHE_DIR / "bjs.tnf"),
 )
-DEFAULT_DATASET_DIR = PROJECT_ROOT / "data" / "derived" / "datasets" / "final"
+DEFAULT_DATASET_DIR = DERIVED_FINAL_DIR
 
 
 def _decode_field(raw: bytes, encoding: str) -> str:
@@ -458,7 +465,7 @@ def _load_financial_quarter_frame(period: str):
         return None
     except Exception:
         return None
-    path = _PROJECT_ROOT / "data" / "derived" / "financial_ts" / "by_quarter" / f"{period}.parquet"
+    path = DATA_DIR / "derived" / "financial_ts" / "by_quarter" / f"{period}.parquet"
     if not path.exists():
         return None
     try:
@@ -1014,7 +1021,7 @@ def _build_macd_async(trading_day: str) -> None:
                 sys.executable,
                 str(PROJECT_ROOT / "scripts" / "build_macd_signals.py"),
                 "--trading-day", trading_day,
-                "--tdxdir", "/home/lufanfeng/tdx_data",
+                "--tdxdir", TONGDAXIN_DIR,
             ],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
@@ -1901,7 +1908,7 @@ def load_realtime_intraday_points(market: str, symbol: str) -> list[dict[str, ob
 def _recent_avg_daily_volume(market: str, symbol: str, days: int = 5) -> float | None:
     try:
         from mootdx.reader import Reader
-        reader = Reader.factory(market="std", tdxdir="/home/lufanfeng/tdx_data")
+        reader = Reader.factory(market="std", tdxdir=TONGDAXIN_DIR)
         daily = reader.daily(symbol=symbol)
     except Exception:
         return None
@@ -1917,7 +1924,7 @@ def _recent_avg_daily_volume(market: str, symbol: str, days: int = 5) -> float |
 def _has_recent_limit_up(market: str, symbol: str, days: int) -> bool:
     try:
         from mootdx.reader import Reader
-        reader = Reader.factory(market="std", tdxdir="/home/lufanfeng/tdx_data")
+        reader = Reader.factory(market="std", tdxdir=TONGDAXIN_DIR)
         daily = reader.daily(symbol=symbol)
     except Exception:
         return False
@@ -1935,7 +1942,7 @@ def _recent_daily_bars(market: str, symbol: str, count: int = 300) -> list[dict[
     """Return recent daily bars for a stock from local Tongdaxin data."""
     try:
         from mootdx.reader import Reader
-        reader = Reader.factory(market="std", tdxdir="/home/lufanfeng/tdx_data")
+        reader = Reader.factory(market="std", tdxdir=TONGDAXIN_DIR)
         daily = reader.daily(symbol=symbol)
     except Exception:
         return []
@@ -2828,9 +2835,8 @@ except ModuleNotFoundError as exc:
 else:
     _MOOTDX_IMPORT_ERROR = None
 
-_TDX_DIR = "/mnt/c/new_tdx64"
-_PROJECT_ROOT = _Path(__file__).resolve().parents[2]
-_INDUSTRY_FILE = _PROJECT_ROOT / "data/derived/datasets/final/dataset_stock_industry_current.json"
+_TDX_DIR = str(TDX_INSTALL_DIR)
+_INDUSTRY_FILE = DERIVED_FINAL_DIR / "dataset_stock_industry_current.json"
 
 # ---------------------------------------------------------------------------
 # Dimension weights
@@ -2978,7 +2984,7 @@ def _load_industry_map():
 # ---------------------------------------------------------------------------
 # Full-market financial snapshot (pre-computed percentiles, loaded at startup)
 # ---------------------------------------------------------------------------
-_SNAPSHOT_DIR = PROJECT_ROOT / "data" / "derived" / "datasets" / "final"
+_SNAPSHOT_DIR = DERIVED_FINAL_DIR
 
 
 def _require_mootdx() -> None:
@@ -5081,7 +5087,7 @@ def _lookup_niche_leader(symbol: str) -> str:
     try:
         import pandas as pd
         from pathlib import Path
-        p = Path("data/derived/datasets/final/dataset_niche_leaders.parquet")
+        p = DERIVED_FINAL_DIR / "dataset_niche_leaders.parquet"
         if not p.exists():
             return ""
         df = pd.read_parquet(p)
@@ -5101,7 +5107,7 @@ def _lookup_niche_leader_detail(market: str, symbol: str) -> dict[str, str] | No
         return None
     try:
         import json
-        path = Path(PROJECT_ROOT) / "data" / "derived" / "cache" / "competitive_edge" / f"{market}_{symbol.zfill(6)}.json"
+        path = DATA_DIR / "derived" / "cache" / "competitive_edge" / f"{market}_{symbol.zfill(6)}.json"
         payload = json.loads(path.read_text(encoding="utf-8"))
         summary = str(payload.get("text", "")).split("[标签:", 1)[0].strip()
         return {"category": category, "summary": summary, "source": "竞争优势研究摘要（含明确标注的推测）", "refreshed_at": str(payload.get("refreshed_at", ""))}

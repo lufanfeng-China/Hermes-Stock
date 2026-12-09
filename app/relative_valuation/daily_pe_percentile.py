@@ -12,6 +12,7 @@ from math import isfinite
 from pathlib import Path
 import re
 
+from app.config import DATA_DIR, TDX_INSTALL_DIR
 
 def _positive(value: object) -> float | None:
     try:
@@ -132,7 +133,7 @@ def read_stock_disclosures(
 
 def load_stock_daily_pe_percentile(
     market: str, symbol: str, *, current_price: float | None = None,
-    warehouse_dir: Path | None = None, tdx_dir: str = "/mnt/c/new_tdx64",
+    warehouse_dir: Path | None = None, tdx_dir: str = str(TDX_INSTALL_DIR),
     include_history: bool = False,
 ) -> dict[str, object]:
     """Build one stock's five-year daily history from raw TDX bars and report warehouse."""
@@ -146,7 +147,7 @@ def load_stock_daily_pe_percentile(
     bars = [(index.date(), float(row["close"])) for index, row in bars_frame.iterrows()]
     end = bars[-1][0]
     first_year = _five_year_cutoff(end).year - 1
-    warehouse_dir = warehouse_dir or Path(__file__).resolve().parents[2] / "data/derived/financial_ts/by_quarter"
+    warehouse_dir = warehouse_dir or DATA_DIR / "derived" / "financial_ts" / "by_quarter"
     reports = read_stock_disclosures(warehouse_dir, symbol, first_year, end.year)
     result = compute_daily_pe_percentile(bars, reports, current_price=current_price,
                                          include_history=include_history)

@@ -6,13 +6,14 @@ import json
 import os
 import re
 import tempfile
-import fcntl
 from contextlib import contextmanager
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Iterable, Mapping
 from urllib.parse import urlparse
+
+from app.platform_lock import exclusive_file_lock
 
 
 class ExternalUpdateError(RuntimeError):
@@ -239,13 +240,8 @@ class FinancialSectorStatusStore:
     def symbol_lock(self, symbol: str):
         normalized = self._symbol(symbol)
         lock_dir = self.root / "locks"
-        lock_dir.mkdir(parents=True, exist_ok=True)
-        with (lock_dir / f"{normalized}.lock").open("a+", encoding="utf-8") as handle:
-            fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
-            try:
-                yield
-            finally:
-                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        with exclusive_file_lock(lock_dir / f"{normalized}.lock"):
+            yield
 
     def build_summary(self, expected_symbols: Iterable[str]) -> dict[str, object]:
         symbols = [self._symbol(symbol) for symbol in expected_symbols]

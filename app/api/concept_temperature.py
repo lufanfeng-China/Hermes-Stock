@@ -7,8 +7,9 @@ from http import HTTPStatus
 from pathlib import Path
 from urllib.parse import parse_qs
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-FINAL_DIR = PROJECT_ROOT / 'data/derived/datasets/final'
+from app.config import DERIVED_FINAL_DIR
+
+FINAL_DIR = DERIVED_FINAL_DIR
 DATASET_PATHS = {
     'concept': FINAL_DIR / 'dataset_concept_temperature_current.json',
     'industry': FINAL_DIR / 'dataset_industry_temperature_current.json',

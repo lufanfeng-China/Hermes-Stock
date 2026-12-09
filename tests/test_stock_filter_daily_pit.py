@@ -92,7 +92,57 @@ def test_on_demand_builder_adopts_only_its_own_lock(tmp_path):
             stock_filter._historical_universe('2026-11-13')
     command = spawned.call_args.args[0]
     assert command[-1] == '--adopt-lock'
+    assert spawned.call_args.kwargs['start_new_session'] is True
+    assert 'creationflags' not in spawned.call_args.kwargs
+    assert spawned.call_args.kwargs['stdout'].closed
     assert (tmp_path / '2026-11-13.building').exists()
+
+
+def test_background_process_options_are_platform_specific():
+    from app import stock_filter
+
+    windows = stock_filter._background_process_options('nt')
+    posix = stock_filter._background_process_options('posix')
+
+    assert 'start_new_session' not in windows
+    assert windows['creationflags'] == (
+        getattr(stock_filter.subprocess, 'DETACHED_PROCESS', 0x00000008)
+        | getattr(stock_filter.subprocess, 'CREATE_NEW_PROCESS_GROUP', 0x00000200)
+    )
+    assert posix == {'start_new_session': True}
+
+
+def test_failed_spawn_closes_log_and_removes_only_owned_lock(tmp_path):
+    from app import stock_filter
+
+    captured = {}
+
+    def fail_spawn(*args, **kwargs):
+        captured['log'] = kwargs['stdout']
+        raise OSError('spawn failed')
+
+    with patch.object(stock_filter, 'HISTORICAL_FUNDAMENTALS', tmp_path), \
+         patch.object(stock_filter, '_read_json', return_value={}), \
+         patch.object(stock_filter.subprocess, 'Popen', side_effect=fail_spawn):
+        with pytest.raises(OSError, match='spawn failed'):
+            stock_filter._historical_universe('2026-11-14')
+
+    assert captured['log'].closed
+    assert not (tmp_path / '2026-11-14.building').exists()
+
+
+def test_duplicate_request_keeps_existing_lock_and_spawns_once(tmp_path):
+    from app import stock_filter
+
+    with patch.object(stock_filter, 'HISTORICAL_FUNDAMENTALS', tmp_path), \
+         patch.object(stock_filter, '_read_json', return_value={}), \
+         patch.object(stock_filter.subprocess, 'Popen') as spawned:
+        for _ in range(2):
+            with pytest.raises(ValueError, match='snapshot is building'):
+                stock_filter._historical_universe('2026-11-15')
+
+    assert spawned.call_count == 1
+    assert (tmp_path / '2026-11-15.building').exists()
 
 
 def test_plan_date_only_counts_current_schema_published_pit_files(tmp_path):

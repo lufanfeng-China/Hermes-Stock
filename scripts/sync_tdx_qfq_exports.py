@@ -4,12 +4,18 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from datetime import datetime
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-EXPORT_DIR = Path('/mnt/c/new_tdx64/T0002/export')
-OUTPUT = PROJECT_ROOT / 'data' / 'derived' / 'cache' / 'tdx_qfq_export_sync.json'
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from app.config import DATA_DIR, TDX_QFQ_EXPORT_DIR  # noqa: E402
+
+EXPORT_DIR = TDX_QFQ_EXPORT_DIR
+OUTPUT = DATA_DIR / 'derived' / 'cache' / 'tdx_qfq_export_sync.json'
 DATE_RE = re.compile(r'^\s*(\d{4}/\d{2}/\d{2})\t')
 
 

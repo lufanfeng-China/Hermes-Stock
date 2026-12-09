@@ -7,10 +7,10 @@ import threading
 from datetime import datetime, timezone
 from pathlib import Path
 
-from app.config import PROJECT_ROOT, TONGDAXIN_PYTHON
+from app.config import DATA_DIR, PROJECT_ROOT, TONGDAXIN_PYTHON
 from app.financial.sector_external_update import FinancialSectorStatusStore
 
-STATUS_DIR = PROJECT_ROOT / "data" / "derived" / "financial_sector" / "update_status"
+STATUS_DIR = DATA_DIR / "derived" / "financial_sector" / "update_status"
 _ACTIVE_SYMBOLS: set[str] = set()
 _LOCK = threading.Lock()
 

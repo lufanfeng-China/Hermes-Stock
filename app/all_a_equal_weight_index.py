@@ -9,10 +9,12 @@ from typing import Any
 
 import pandas as pd
 
+from app.config import DERIVED_FINAL_DIR
+
 SCHEMA = "all-a-equal-weight-index-v2"
 PRICE_BASIS = "tdx_export_qfq"
 METHOD = "all_a_daily_equal_weight_rps_eligible_universe"
-FINAL = Path(__file__).resolve().parent.parent / "data" / "derived" / "datasets" / "final"
+FINAL = DERIVED_FINAL_DIR
 CURRENT_SNAPSHOT = FINAL / "all_a_equal_weight_index_current.json"
 SCOPE_LABELS = {
     "all": "全A",

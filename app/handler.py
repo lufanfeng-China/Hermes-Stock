@@ -15,8 +15,9 @@ from urllib.parse import parse_qs, urlparse
 
 # Business logic imports
 from app.config import (
-    PROJECT_ROOT, WEB_ROOT, TONGDAXIN_PYTHON, TONGDAXIN_DIR,
+    DATA_DIR, PROJECT_ROOT, WEB_ROOT, TONGDAXIN_PYTHON, TONGDAXIN_DIR,
     DEFAULT_SYMBOL, DEFAULT_HERMES_MODEL, DERIVED_FINAL_DIR,
+    KRONOS_ROOT, TDX_SIGNALS_DIR,
 )
 from app.data.watchlist import _load_watchlist, _save_watchlist
 from app.data.watchlist_summary import load_watchlist_summaries
@@ -54,8 +55,8 @@ from app.strategy_pool import (StrategyPoolError, StrategyPoolStore,
                                evaluate_strategy_pool, strategy_pool_capabilities)
 
 
-FINANCIAL_SECTOR_STATUS_DIR = PROJECT_ROOT / "data" / "derived" / "financial_sector" / "update_status"
-STRATEGY_POOL_STORE_PATH = PROJECT_ROOT / "data" / "user" / "strategy_pool_plans.json"
+FINANCIAL_SECTOR_STATUS_DIR = DATA_DIR / "derived" / "financial_sector" / "update_status"
+STRATEGY_POOL_STORE_PATH = DATA_DIR / "user" / "strategy_pool_plans.json"
 
 
 def strategy_pool_store() -> StrategyPoolStore:
@@ -390,7 +391,7 @@ def _enrich_rows_pe_pct(rows: list) -> None:
     try:
         from pathlib import Path as _Path
         import pandas as _pd
-        db_path = _Path("data/derived/pe_ttm_quarterly.parquet")
+        db_path = DATA_DIR / "derived" / "pe_ttm_quarterly.parquet"
         if not db_path.exists():
             return
         pe_db = _pd.read_parquet(db_path)
@@ -413,7 +414,7 @@ def _enrich_rows_gap_up(rows: list) -> None:
     import pandas as pd
     from mootdx.reader import Reader
 
-    reader = Reader.factory(market="std", tdxdir="/home/lufanfeng/tdx_data")
+    reader = Reader.factory(market="std", tdxdir=TONGDAXIN_DIR)
 
     for row in rows:
         sym = row["symbol"]
@@ -477,7 +478,7 @@ def _compute_forecast_3d_returns(rows: list) -> None:
     import pandas as pd
     from mootdx.reader import Reader
 
-    reader = Reader.factory(market="std", tdxdir="/home/lufanfeng/tdx_data")
+    reader = Reader.factory(market="std", tdxdir=TONGDAXIN_DIR)
 
     for row in rows:
         sym = row["symbol"]
@@ -544,7 +545,7 @@ def _compute_returns(rows: list, current_period: str) -> None:
     from mootdx.reader import Reader
 
     next_pd = _next_period(current_period)
-    ds_dir = Path("data/derived/financial_ts/by_quarter")
+    ds_dir = DATA_DIR / "derived" / "financial_ts" / "by_quarter"
 
     # 加载下一期公告日期
     next_announce = {}
@@ -557,7 +558,7 @@ def _compute_returns(rows: list, current_period: str) -> None:
             if pd.notna(ad):
                 next_announce[str(code).zfill(6)] = str(int(ad))
 
-    reader = Reader.factory(market="std", tdxdir="/home/lufanfeng/tdx_data")
+    reader = Reader.factory(market="std", tdxdir=TONGDAXIN_DIR)
     today_str = __import__("datetime").datetime.now().strftime("%Y-%m-%d")
 
     for row in rows:
@@ -1026,7 +1027,7 @@ class StockDashboardHandler(BaseHTTPRequestHandler):
         params = parse_qs(query)
         symbol = params.get("symbol", [DEFAULT_SYMBOL])[0].strip() or DEFAULT_SYMBOL
         try:
-            db_path = Path(PROJECT_ROOT) / "data" / "derived" / "pe_ttm_quarterly.parquet"
+            db_path = DATA_DIR / "derived" / "pe_ttm_quarterly.parquet"
             if not db_path.exists():
                 self.respond_json(HTTPStatus.OK, {"ok": False, "error": "PE database not found"})
                 return
@@ -1119,7 +1120,7 @@ class StockDashboardHandler(BaseHTTPRequestHandler):
         """返回可选的财报期列表"""
         import os
         from pathlib import Path
-        p = Path("data/derived/financial_ts/by_quarter")
+        p = DATA_DIR / "derived" / "financial_ts" / "by_quarter"
         periods = sorted(
             [f.stem for f in p.glob("*.parquet") if f.stem != "latest"],
             reverse=True
@@ -1139,7 +1140,7 @@ class StockDashboardHandler(BaseHTTPRequestHandler):
             self.respond_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "缺少period参数"})
             return
 
-        path = f"data/derived/financial_ts/by_quarter/{period}.parquet"
+        path = DATA_DIR / "derived" / "financial_ts" / "by_quarter" / f"{period}.parquet"
         df = pd.read_parquet(path)
         df["ann_date_int"] = df["announce_date"].astype("Int64")
 
@@ -1187,7 +1188,7 @@ class StockDashboardHandler(BaseHTTPRequestHandler):
             self.respond_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "缺少period参数"})
             return
 
-        path = f"data/derived/financial_ts/by_quarter/{period}.parquet"
+        path = DATA_DIR / "derived" / "financial_ts" / "by_quarter" / f"{period}.parquet"
         df = pd.read_parquet(path)
         df["ann_date_int"] = df["announce_date"].astype("Int64")
 
@@ -1200,7 +1201,7 @@ class StockDashboardHandler(BaseHTTPRequestHandler):
 
         # Load same period last year for YoY comparison
         prev_period = _prev_year_period(period)
-        prev_path = f"data/derived/financial_ts/by_quarter/{prev_period}.parquet"
+        prev_path = DATA_DIR / "derived" / "financial_ts" / "by_quarter" / f"{prev_period}.parquet"
         prev_df = None
         try:
             prev_df = pd.read_parquet(prev_path)
@@ -1311,7 +1312,7 @@ class StockDashboardHandler(BaseHTTPRequestHandler):
         profit_min_yi = params.get("profit_min", [""])[0].strip()  # 亿
         date_from = params.get("date_from", [""])[0].strip()
 
-        snapshot_dir = Path("data/derived/financial_ts/forecast_snapshots")
+        snapshot_dir = DATA_DIR / "derived" / "financial_ts" / "forecast_snapshots"
         if not snapshot_dir.exists():
             self.respond_json(HTTPStatus.OK, {"ok": True, "rows": [], "total": 0,
                                               "message": "暂无业绩预告快照"})
@@ -1332,7 +1333,7 @@ class StockDashboardHandler(BaseHTTPRequestHandler):
         import json as _json
         industry_map = {}
         try:
-            ind_data = _json.loads(Path("data/derived/datasets/final/dataset_stock_industry_current.json").read_text())
+            ind_data = _json.loads(DERIVED_FINAL_DIR / "dataset_stock_industry_current.json".read_text())
             for item in ind_data:
                 sym = str(item.get("symbol", "")).strip()
                 l2 = item.get("industry_level_2_name", "")
@@ -1344,7 +1345,7 @@ class StockDashboardHandler(BaseHTTPRequestHandler):
         # 加载细分龙头映射
         niche_map = {}  # code -> niche_category
         try:
-            niche_path = Path("data/derived/datasets/final/dataset_niche_leaders.parquet")
+            niche_path = DERIVED_FINAL_DIR / "dataset_niche_leaders.parquet"
             if niche_path.exists():
                 niche_df = pd.read_parquet(niche_path)
                 for _, nr in niche_df.iterrows():
@@ -1579,7 +1580,7 @@ class StockDashboardHandler(BaseHTTPRequestHandler):
         import pandas as pd
         from pathlib import Path
         try:
-            db_path = Path(PROJECT_ROOT) / "data" / "derived" / "pe_ttm_quarterly.parquet"
+            db_path = DATA_DIR / "derived" / "pe_ttm_quarterly.parquet"
             if not db_path.exists():
                 return
             pe_db = pd.read_parquet(db_path)
@@ -1623,7 +1624,7 @@ class StockDashboardHandler(BaseHTTPRequestHandler):
             N = int(n_raw)
             if N < 1:
                 return
-            db_path = Path(PROJECT_ROOT) / "data" / "derived" / "pe_ttm_quarterly.parquet"
+            db_path = DATA_DIR / "derived" / "pe_ttm_quarterly.parquet"
             if not db_path.exists():
                 return
             pe_db = pd.read_parquet(db_path)
@@ -1703,7 +1704,9 @@ class StockDashboardHandler(BaseHTTPRequestHandler):
 
         try:
             import sys as _sys
-            _sys.path.insert(0, "/home/lufanfeng/Kronos")
+            if KRONOS_ROOT is None:
+                raise RuntimeError("Kronos root is not configured")
+            _sys.path.insert(0, str(KRONOS_ROOT))
             from model import Kronos, KronosTokenizer, KronosPredictor
             from mootdx.reader import Reader
             import pandas as pd
@@ -2565,7 +2568,7 @@ class StockDashboardHandler(BaseHTTPRequestHandler):
         symbol = symbol.zfill(6)
 
         # Load buyback dataset
-        ds_path = Path("data/derived/datasets/final/dataset_stock_buyback.json")
+        ds_path = DERIVED_FINAL_DIR / "dataset_stock_buyback.json"
         if not ds_path.exists():
             self.respond_json(HTTPStatus.OK, {"ok": True, "has_buyback": False, "has_increase": False, "records": []})
             return
@@ -2584,7 +2587,7 @@ class StockDashboardHandler(BaseHTTPRequestHandler):
         # Get detailed concept records from extern_sys.txt
         detail_records = []
         try:
-            with open("/mnt/c/new_tdx64/T0002/signals/extern_sys.txt", "r", encoding="gbk", errors="ignore") as f:
+            with open(TDX_SIGNALS_DIR / "extern_sys.txt", "r", encoding="gbk", errors="ignore") as f:
                 for line in f:
                     parts = line.strip().split("|")
                     if len(parts) < 4:
@@ -3433,7 +3436,7 @@ class StockDashboardHandler(BaseHTTPRequestHandler):
         try:
             import json
             from pathlib import Path
-            path = Path(__file__).resolve().parent.parent / "data" / "derived" / "datasets" / "final" / "dataset_technical_eval.json"
+            path = DERIVED_FINAL_DIR / "dataset_technical_eval.json"
             if not path.is_file():
                 self.respond_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "tech_data_not_found"})
                 return

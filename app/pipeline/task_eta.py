@@ -12,8 +12,9 @@ import threading
 from datetime import datetime, timedelta
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DURATION_HISTORY_PATH = PROJECT_ROOT / 'data' / 'derived' / 'cache' / 'data_update_task_durations.json'
+from app.config import DATA_DIR
+
+DURATION_HISTORY_PATH = DATA_DIR / 'derived' / 'cache' / 'data_update_task_durations.json'
 _HISTORY_LOCK = threading.Lock()
 _HISTORY_LIMIT = 5
 

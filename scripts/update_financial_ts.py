@@ -40,19 +40,21 @@ import numpy as np
 
 # ── 路径配置 ────────────────────────────────────────────────────────────────
 PROJECT = Path(__file__).parent.parent.resolve()
-TDX_CW  = Path(os.environ.get("TDX_CW_DIR", "/home/lufanfeng/tdx_data/vipdoc/cw"))
-OUT_DIR = PROJECT / "data/derived/financial_ts/by_quarter"
-META_FP = PROJECT / "data/derived/financial_ts/meta.json"
-CHANGE_MANIFEST_FP = PROJECT / "data/derived/manifests/financial_changes_current.json"
+if str(PROJECT) not in sys.path:
+    sys.path.insert(0, str(PROJECT))
+
+from app.config import DATA_DIR, TDX_CW_DIR  # noqa: E402
+
+TDX_CW = TDX_CW_DIR
+OUT_DIR = DATA_DIR / "derived/financial_ts/by_quarter"
+META_FP = DATA_DIR / "derived/financial_ts/meta.json"
+CHANGE_MANIFEST_FP = DATA_DIR / "derived/manifests/financial_changes_current.json"
 MIN_COMPLETE_PACKAGE_BYTES = 1024
 MIN_FULL_PERIOD_ROWS = 1000
 
 # The update pipeline executes this file by absolute path. In that mode Python
-# places scripts/ (not the project root) on sys.path, so package imports such as
-# scripts.financial_ts_builder would otherwise fail.
-sys.path.insert(0, str(PROJECT))
-sys.path.insert(0, "/home/lufanfeng/.venvs/moontdx-china-stock-data/lib/python3.12/site-packages")
-
+# places scripts/ (not the project root) on sys.path, so the project root is
+# inserted above before importing app configuration or sibling script modules.
 # ── 报告期解析（与 builder 保持一致） ───────────────────────────────────────
 def parse_period(report_date: int) -> str:
     s = str(report_date)

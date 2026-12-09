@@ -6,13 +6,14 @@ from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 
+from app.config import DATA_DIR
 from app.financial.health import build_financial_health
 from app.financial.quarterly_monitor import build_quarterly_financial_monitor
 from app.financial.industry_position import build_industry_financial_position
 from app.financial.composite_health import build_composite_financial_health
 
 
-SECTOR_HEALTH_PATH = Path(__file__).resolve().parents[2] / "data" / "derived" / "financial_sector" / "sector_health_snapshot.json"
+SECTOR_HEALTH_PATH = DATA_DIR / "derived" / "financial_sector" / "sector_health_snapshot.json"
 SECTOR_DIMENSION_LABELS = {
     "asset_quality": "资产质量", "capital_adequacy": "资本充足", "profitability_efficiency": "盈利与效率",
     "liquidity_funding": "流动性与负债稳定", "earnings_stability": "收入与利润稳定", "risk_buffer": "风险抵补",
@@ -613,4 +614,3 @@ def build_industry_financial_health_peers(market: str, symbol: str) -> dict[str,
         raise ValueError("market must be sh, sz or bj and symbol must be a 6-digit code")
     from app.financial.health_peer_snapshot import build_industry_health_peer_response
     return build_industry_health_peer_response(market, symbol)
-

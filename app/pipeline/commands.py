@@ -9,11 +9,9 @@ from pathlib import Path
 from types import SimpleNamespace
 from threading import Thread
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+from app.config import DERIVED_FINAL_DIR, PROJECT_ROOT, TONGDAXIN_DIR, TONGDAXIN_PYTHON
+from app.platform_process import run_process
 
-TONGDAXIN_PYTHON = "/home/lufanfeng/.venvs/moontdx-china-stock-data/bin/python"
-TONGDAXIN_DIR = "/home/lufanfeng/tdx_data"
-DERIVED_FINAL_DIR = PROJECT_ROOT / "data" / "derived" / "datasets" / "final"
 DEFAULT_SYMBOL = "601600"
 
 
@@ -111,13 +109,10 @@ def _latest_minute_trading_day() -> str | None:
         'print(f.index.max().date().isoformat() if not f.empty else "")'
     )
     try:
-        result = subprocess.run(
+        result = run_process(
             [TONGDAXIN_PYTHON, '-c', script],
             cwd=PROJECT_ROOT,
-            capture_output=True,
-            text=True,
             timeout=60,
-            check=False,
         )
         latest_day = result.stdout.strip()
         return latest_day if result.returncode == 0 and latest_day else None

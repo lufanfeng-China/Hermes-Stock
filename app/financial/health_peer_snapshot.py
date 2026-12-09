@@ -5,10 +5,10 @@ import json
 from pathlib import Path
 from typing import Any
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+from app.config import DERIVED_FINAL_DIR
 # The builder atomically replaces this pointer only after the complete versioned
 # all-market snapshot has been written.  Do not infer a dated filename here.
-CURRENT_SNAPSHOT = PROJECT_ROOT / "data" / "derived" / "datasets" / "final" / "financial_health_peer_snapshot_current.json"
+CURRENT_SNAPSHOT = DERIVED_FINAL_DIR / "financial_health_peer_snapshot_current.json"
 DEFAULT_SNAPSHOT = CURRENT_SNAPSHOT
 DIMENSIONS = ("growth_quality", "profitability", "cash_quality", "working_capital", "reinvestment", "financial_risk")
 DIMENSION_SOURCE_KEYS = {"growth_quality": ("growth_quality", "growth"), "cash_quality": ("cash_quality", "cash")}

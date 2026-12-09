@@ -16,10 +16,11 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from app.config import TONGDAXIN_DIR
 from app.search.index import DEFAULT_DATASET_DIR, load_rps_rows
 from app.tdx.qfq_kline import load_tdx_qfq_daily
 
-DEFAULT_TDX_DIR = "/home/lufanfeng/tdx_data"
+DEFAULT_TDX_DIR = TONGDAXIN_DIR
 DEFAULT_OUTPUT = DEFAULT_DATASET_DIR / "dataset_macd_signals_current.json"
 DIVERGENCE_WINDOW = 90  # 背离检测回溯窗口
 

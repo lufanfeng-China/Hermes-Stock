@@ -1,12 +1,10 @@
 """Cross-sectional RPS history data loading from the authoritative Parquet dataset."""
 import functools
-from pathlib import Path
-
 import pandas as pd
 
+from app.config import DERIVED_FINAL_DIR
 from app.tdx.kline import infer_market
 
-DERIVED_FINAL_DIR = Path(__file__).resolve().parent.parent.parent / "data" / "derived" / "datasets" / "final"
 STOCK_RPS_HISTORY_DATASET = DERIVED_FINAL_DIR / "dataset_stock_rps_history.parquet"
 
 

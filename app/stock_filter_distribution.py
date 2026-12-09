@@ -6,15 +6,14 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 from typing import Any
 
 import numpy as np
 
+from app.config import DERIVED_FINAL_DIR
 from app.stock_filter import board_of
 
-ROOT = Path(__file__).resolve().parent.parent
-METRICS_PATH = ROOT / "data/derived/datasets/final/stock_filter_market_metrics_current.json"
+METRICS_PATH = DERIVED_FINAL_DIR / "stock_filter_market_metrics_current.json"
 
 BOARDS: tuple[tuple[str, str], ...] = (
     ("main", "沪深主板"),

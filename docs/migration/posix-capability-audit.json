@@ -1,0 +1,920 @@
+{
+  "commit": "085be5ad85a08670e9f7fcb614322a7daf0f71a4",
+  "file_counts": {
+    "production_app": 16,
+    "active_pipeline_script": 14,
+    "historical_or_manual_script": 26,
+    "active_pipeline_dependency": 1,
+    "test": 14
+  },
+  "files": [
+    {
+      "path": "app/archive/jobs.py",
+      "category": "production_app",
+      "findings": [
+        {
+          "line": 217,
+          "kind": "call",
+          "value": "subprocess.run"
+        }
+      ]
+    },
+    {
+      "path": "app/financial/ai_report.py",
+      "category": "production_app",
+      "findings": [
+        {
+          "line": 39,
+          "kind": "call",
+          "value": "subprocess.run"
+        },
+        {
+          "line": 116,
+          "kind": "call",
+          "value": "subprocess.run"
+        }
+      ]
+    },
+    {
+      "path": "app/financial/sector_external_runtime.py",
+      "category": "production_app",
+      "findings": [
+        {
+          "line": 47,
+          "kind": "call",
+          "value": "subprocess.run"
+        }
+      ]
+    },
+    {
+      "path": "app/financial/sector_external_update.py",
+      "category": "production_app",
+      "findings": [
+        {
+          "line": 9,
+          "kind": "import",
+          "value": "fcntl"
+        },
+        {
+          "line": 214,
+          "kind": "call",
+          "value": "os.replace"
+        }
+      ]
+    },
+    {
+      "path": "app/handler.py",
+      "category": "production_app",
+      "findings": [
+        {
+          "line": 2952,
+          "kind": "call",
+          "value": "subprocess.run"
+        }
+      ]
+    },
+    {
+      "path": "app/industry/heatmap.py",
+      "category": "production_app",
+      "findings": [
+        {
+          "line": 266,
+          "kind": "call",
+          "value": "subprocess.run"
+        },
+        {
+          "line": 331,
+          "kind": "call",
+          "value": "subprocess.run"
+        }
+      ]
+    },
+    {
+      "path": "app/pipeline/commands.py",
+      "category": "production_app",
+      "findings": [
+        {
+          "line": 114,
+          "kind": "call",
+          "value": "subprocess.run"
+        }
+      ]
+    },
+    {
+      "path": "app/pipeline/runner.py",
+      "category": "production_app",
+      "findings": [
+        {
+          "line": 161,
+          "kind": "call",
+          "value": "subprocess.run"
+        },
+        {
+          "line": 168,
+          "kind": "call",
+          "value": "subprocess.Popen"
+        }
+      ]
+    },
+    {
+      "path": "app/pipeline/task_eta.py",
+      "category": "production_app",
+      "findings": [
+        {
+          "line": 68,
+          "kind": "call",
+          "value": "os.replace"
+        }
+      ]
+    },
+    {
+      "path": "app/search/index.py",
+      "category": "production_app",
+      "findings": [
+        {
+          "line": 1012,
+          "kind": "call",
+          "value": "subprocess.Popen"
+        },
+        {
+          "line": 1030,
+          "kind": "call",
+          "value": "subprocess.Popen"
+        }
+      ]
+    },
+    {
+      "path": "app/stock_filter.py",
+      "category": "production_app",
+      "findings": [
+        {
+          "line": 576,
+          "kind": "call",
+          "value": "subprocess.Popen",
+          "start_new_session": "True"
+        }
+      ]
+    },
+    {
+      "path": "app/stock_filter_history_progress.py",
+      "category": "production_app",
+      "findings": [
+        {
+          "line": 29,
+          "kind": "call",
+          "value": "os.replace"
+        }
+      ]
+    },
+    {
+      "path": "app/strategy_pool.py",
+      "category": "production_app",
+      "findings": [
+        {
+          "line": 167,
+          "kind": "import",
+          "value": "msvcrt"
+        },
+        {
+          "line": 174,
+          "kind": "import",
+          "value": "fcntl"
+        },
+        {
+          "line": 209,
+          "kind": "call",
+          "value": "os.replace"
+        }
+      ]
+    },
+    {
+      "path": "app/swing_snapshot.py",
+      "category": "production_app",
+      "findings": [
+        {
+          "line": 34,
+          "kind": "call",
+          "value": "os.replace"
+        }
+      ]
+    },
+    {
+      "path": "app/tdx/kline.py",
+      "category": "production_app",
+      "findings": [
+        {
+          "line": 101,
+          "kind": "call",
+          "value": "subprocess.run"
+        },
+        {
+          "line": 158,
+          "kind": "call",
+          "value": "subprocess.run"
+        }
+      ]
+    },
+    {
+      "path": "app/wyckoff_snapshot.py",
+      "category": "production_app",
+      "findings": [
+        {
+          "line": 38,
+          "kind": "call",
+          "value": "os.replace"
+        }
+      ]
+    },
+    {
+      "path": "scripts/analyze_surge_features.py",
+      "category": "historical_or_manual_script",
+      "findings": [
+        {
+          "line": 16,
+          "kind": "tmp_literal",
+          "value": "/tmp/csi300_constituents.json"
+        }
+      ]
+    },
+    {
+      "path": "scripts/audit_wyckoff_event_quality.py",
+      "category": "historical_or_manual_script",
+      "findings": [
+        {
+          "line": 14,
+          "kind": "import",
+          "value": "concurrent.futures"
+        },
+        {
+          "line": 292,
+          "kind": "call",
+          "value": "os.replace"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_2023_12.py",
+      "category": "historical_or_manual_script",
+      "findings": [
+        {
+          "line": 143,
+          "kind": "tmp_literal",
+          "value": "/tmp/dec2023_rps.json"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_2560_v2.py",
+      "category": "historical_or_manual_script",
+      "findings": [
+        {
+          "line": 32,
+          "kind": "tmp_literal",
+          "value": "/tmp/csi300_constituents.json"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_excel_strategy_id1_csi300_2012.py",
+      "category": "historical_or_manual_script",
+      "findings": [
+        {
+          "line": 8,
+          "kind": "import",
+          "value": "multiprocessing"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_excel_strategy_library_2015.py",
+      "category": "historical_or_manual_script",
+      "findings": [
+        {
+          "line": 6,
+          "kind": "import",
+          "value": "multiprocessing"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_hs300_ma10_ma60.py",
+      "category": "historical_or_manual_script",
+      "findings": [
+        {
+          "line": 22,
+          "kind": "tmp_literal",
+          "value": "/tmp/csi300_constituents.json"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_immortal_trend_2023.py",
+      "category": "historical_or_manual_script",
+      "findings": [
+        {
+          "line": 18,
+          "kind": "tmp_literal",
+          "value": "/tmp/dec2023_rps.json"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_immortal_trend_4years.py",
+      "category": "historical_or_manual_script",
+      "findings": [
+        {
+          "line": 86,
+          "kind": "tmp_literal",
+          "value": "/tmp/dec2023_rps.json"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_immortal_trend_pure.py",
+      "category": "historical_or_manual_script",
+      "findings": [
+        {
+          "line": 67,
+          "kind": "tmp_literal",
+          "value": "/tmp/dec2023_rps.json"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_macd_extreme_gc.py",
+      "category": "historical_or_manual_script",
+      "findings": [
+        {
+          "line": 17,
+          "kind": "tmp_literal",
+          "value": "/tmp/csi300_constituents.json"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_macd_yearly.py",
+      "category": "historical_or_manual_script",
+      "findings": [
+        {
+          "line": 8,
+          "kind": "tmp_literal",
+          "value": "/tmp/csi300_constituents.json"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_surge_breakout.py",
+      "category": "historical_or_manual_script",
+      "findings": [
+        {
+          "line": 16,
+          "kind": "tmp_literal",
+          "value": "/tmp/csi300_constituents.json"
+        }
+      ]
+    },
+    {
+      "path": "scripts/batch_competitive_edge.py",
+      "category": "historical_or_manual_script",
+      "findings": [
+        {
+          "line": 10,
+          "kind": "tmp_literal",
+          "value": "/tmp/csi300_approx.json"
+        }
+      ]
+    },
+    {
+      "path": "scripts/batch_competitive_edge_csi1000.py",
+      "category": "historical_or_manual_script",
+      "findings": [
+        {
+          "line": 9,
+          "kind": "tmp_literal",
+          "value": "/tmp/csi1000_approx.json"
+        }
+      ]
+    },
+    {
+      "path": "scripts/batch_competitive_edge_csi500.py",
+      "category": "historical_or_manual_script",
+      "findings": [
+        {
+          "line": 9,
+          "kind": "tmp_literal",
+          "value": "/tmp/csi500_approx.json"
+        }
+      ]
+    },
+    {
+      "path": "scripts/batch_competitive_edge_rem1.py",
+      "category": "historical_or_manual_script",
+      "findings": [
+        {
+          "line": 9,
+          "kind": "tmp_literal",
+          "value": "/tmp/remaining_batch_1.json"
+        }
+      ]
+    },
+    {
+      "path": "scripts/batch_competitive_edge_rem2.py",
+      "category": "historical_or_manual_script",
+      "findings": [
+        {
+          "line": 9,
+          "kind": "tmp_literal",
+          "value": "/tmp/remaining_batch_2.json"
+        }
+      ]
+    },
+    {
+      "path": "scripts/batch_competitive_edge_rem3.py",
+      "category": "historical_or_manual_script",
+      "findings": [
+        {
+          "line": 9,
+          "kind": "tmp_literal",
+          "value": "/tmp/remaining_batch_3.json"
+        }
+      ]
+    },
+    {
+      "path": "scripts/batch_competitive_edge_rem4.py",
+      "category": "historical_or_manual_script",
+      "findings": [
+        {
+          "line": 9,
+          "kind": "tmp_literal",
+          "value": "/tmp/remaining_batch_4.json"
+        }
+      ]
+    },
+    {
+      "path": "scripts/build_all_a_equal_weight_index.py",
+      "category": "active_pipeline_script",
+      "findings": [
+        {
+          "line": 47,
+          "kind": "call",
+          "value": "os.replace"
+        }
+      ]
+    },
+    {
+      "path": "scripts/build_concept_temperature.py",
+      "category": "active_pipeline_script",
+      "findings": [
+        {
+          "line": 6,
+          "kind": "import",
+          "value": "multiprocessing"
+        },
+        {
+          "line": 190,
+          "kind": "call",
+          "value": "multiprocessing.get_context",
+          "context": "fork"
+        }
+      ]
+    },
+    {
+      "path": "scripts/build_financial_health_peer_snapshot.py",
+      "category": "active_pipeline_script",
+      "findings": [
+        {
+          "line": 53,
+          "kind": "call",
+          "value": "os.replace"
+        }
+      ]
+    },
+    {
+      "path": "scripts/build_good_stock_financial_snapshot.py",
+      "category": "active_pipeline_script",
+      "findings": [
+        {
+          "line": 166,
+          "kind": "call",
+          "value": "os.replace"
+        }
+      ]
+    },
+    {
+      "path": "scripts/build_good_stock_undervaluation_current.py",
+      "category": "active_pipeline_script",
+      "findings": [
+        {
+          "line": 102,
+          "kind": "call",
+          "value": "os.replace"
+        }
+      ]
+    },
+    {
+      "path": "scripts/build_h1_h2_h3_annual_matrix_v1.py",
+      "category": "historical_or_manual_script",
+      "findings": [
+        {
+          "line": 16,
+          "kind": "call",
+          "value": "subprocess.run"
+        }
+      ]
+    },
+    {
+      "path": "scripts/build_industry_metric_snapshot.py",
+      "category": "active_pipeline_script",
+      "findings": [
+        {
+          "line": 139,
+          "kind": "call",
+          "value": "os.replace"
+        }
+      ]
+    },
+    {
+      "path": "scripts/build_market_relative_strength.py",
+      "category": "active_pipeline_script",
+      "findings": [
+        {
+          "line": 32,
+          "kind": "call",
+          "value": "os.replace"
+        }
+      ]
+    },
+    {
+      "path": "scripts/build_stock_filter_fundamental_history.py",
+      "category": "active_pipeline_script",
+      "findings": [
+        {
+          "line": 199,
+          "kind": "call",
+          "value": "os.replace"
+        }
+      ]
+    },
+    {
+      "path": "scripts/build_stock_filter_market_snapshot.py",
+      "category": "active_pipeline_script",
+      "findings": [
+        {
+          "line": 42,
+          "kind": "call",
+          "value": "os.replace"
+        }
+      ]
+    },
+    {
+      "path": "scripts/build_stock_filter_pe_percentile_snapshot.py",
+      "category": "active_pipeline_script",
+      "findings": [
+        {
+          "line": 150,
+          "kind": "call",
+          "value": "os.replace"
+        }
+      ]
+    },
+    {
+      "path": "scripts/build_stock_filter_turnover_percentile_snapshot.py",
+      "category": "active_pipeline_script",
+      "findings": [
+        {
+          "line": 75,
+          "kind": "call",
+          "value": "os.replace"
+        },
+        {
+          "line": 83,
+          "kind": "call",
+          "value": "os.replace"
+        }
+      ]
+    },
+    {
+      "path": "scripts/build_strict_financial_health_snapshot.py",
+      "category": "active_pipeline_script",
+      "findings": [
+        {
+          "line": 194,
+          "kind": "call",
+          "value": "os.replace"
+        }
+      ]
+    },
+    {
+      "path": "scripts/financial_ts_builder.py",
+      "category": "active_pipeline_dependency",
+      "findings": [
+        {
+          "line": 298,
+          "kind": "call",
+          "value": "latest_fp.symlink_to"
+        }
+      ]
+    },
+    {
+      "path": "scripts/refresh_rps_daily.py",
+      "category": "active_pipeline_script",
+      "findings": [
+        {
+          "line": 198,
+          "kind": "call",
+          "value": "os.replace"
+        }
+      ]
+    },
+    {
+      "path": "scripts/report_wyckoff_quality.py",
+      "category": "historical_or_manual_script",
+      "findings": [
+        {
+          "line": 165,
+          "kind": "call",
+          "value": "os.replace"
+        }
+      ]
+    },
+    {
+      "path": "scripts/retry_unspecified.py",
+      "category": "historical_or_manual_script",
+      "findings": [
+        {
+          "line": 9,
+          "kind": "tmp_literal",
+          "value": "/tmp/retry_unspecified.json"
+        }
+      ]
+    },
+    {
+      "path": "scripts/run_macd_backtest.py",
+      "category": "historical_or_manual_script",
+      "findings": [
+        {
+          "line": 19,
+          "kind": "tmp_literal",
+          "value": "/tmp/csi300_constituents.json"
+        }
+      ]
+    },
+    {
+      "path": "scripts/run_macd_backtest_v3_percentile50_cash_mtm.py",
+      "category": "historical_or_manual_script",
+      "findings": [
+        {
+          "line": 28,
+          "kind": "tmp_literal",
+          "value": "/tmp/csi300_constituents.json"
+        }
+      ]
+    },
+    {
+      "path": "scripts/scan_qfq.py",
+      "category": "historical_or_manual_script",
+      "findings": [
+        {
+          "line": 18,
+          "kind": "tmp_literal",
+          "value": "/tmp/adj_factors.json"
+        }
+      ]
+    },
+    {
+      "path": "scripts/update_financial_ts.py",
+      "category": "active_pipeline_script",
+      "findings": [
+        {
+          "line": 320,
+          "kind": "call",
+          "value": "os.replace"
+        },
+        {
+          "line": 383,
+          "kind": "call",
+          "value": "os.replace"
+        },
+        {
+          "line": 608,
+          "kind": "call",
+          "value": "subprocess.run"
+        }
+      ]
+    },
+    {
+      "path": "tests/test_build_industry_relative_valuation_snapshot_script.py",
+      "category": "test",
+      "findings": [
+        {
+          "line": 39,
+          "kind": "tmp_literal",
+          "value": "/tmp/dataset_industry_valuation_current.json"
+        },
+        {
+          "line": 51,
+          "kind": "tmp_literal",
+          "value": "/tmp/dataset_industry_valuation_current.json"
+        },
+        {
+          "line": 61,
+          "kind": "tmp_literal",
+          "value": "/tmp/current.json"
+        }
+      ]
+    },
+    {
+      "path": "tests/test_concept_parser.py",
+      "category": "test",
+      "findings": [
+        {
+          "line": 147,
+          "kind": "call",
+          "value": "subprocess.run"
+        }
+      ]
+    },
+    {
+      "path": "tests/test_industry_heatmap.py",
+      "category": "test",
+      "findings": [
+        {
+          "line": 110,
+          "kind": "tmp_literal",
+          "value": "/tmp/industry_heatmap_cache.json"
+        }
+      ]
+    },
+    {
+      "path": "tests/test_industry_parser.py",
+      "category": "test",
+      "findings": [
+        {
+          "line": 113,
+          "kind": "call",
+          "value": "subprocess.run"
+        }
+      ]
+    },
+    {
+      "path": "tests/test_price_percentile_basis.py",
+      "category": "test",
+      "findings": [
+        {
+          "line": 109,
+          "kind": "call",
+          "value": "subprocess.run"
+        }
+      ]
+    },
+    {
+      "path": "tests/test_repo_hygiene.py",
+      "category": "test",
+      "findings": [
+        {
+          "line": 9,
+          "kind": "call",
+          "value": "subprocess.run"
+        },
+        {
+          "line": 28,
+          "kind": "call",
+          "value": "subprocess.run"
+        }
+      ]
+    },
+    {
+      "path": "tests/test_research_pre_surge_confirmation_v1.py",
+      "category": "test",
+      "findings": [
+        {
+          "line": 144,
+          "kind": "call",
+          "value": "subprocess.run"
+        },
+        {
+          "line": 146,
+          "kind": "tmp_literal",
+          "value": "/tmp"
+        }
+      ]
+    },
+    {
+      "path": "tests/test_stock_filter_turnover_page.py",
+      "category": "test",
+      "findings": [
+        {
+          "line": 77,
+          "kind": "call",
+          "value": "subprocess.run"
+        },
+        {
+          "line": 103,
+          "kind": "call",
+          "value": "subprocess.run"
+        },
+        {
+          "line": 117,
+          "kind": "call",
+          "value": "subprocess.run"
+        },
+        {
+          "line": 149,
+          "kind": "call",
+          "value": "subprocess.run"
+        }
+      ]
+    },
+    {
+      "path": "tests/test_stock_score_adjustment.py",
+      "category": "test",
+      "findings": [
+        {
+          "line": 578,
+          "kind": "tmp_literal",
+          "value": "/tmp/20260331.dat"
+        },
+        {
+          "line": 593,
+          "kind": "tmp_literal",
+          "value": "/tmp/20251231.dat"
+        },
+        {
+          "line": 608,
+          "kind": "tmp_literal",
+          "value": "/tmp/20250331.dat"
+        },
+        {
+          "line": 633,
+          "kind": "tmp_literal",
+          "value": "/tmp/20260331.dat"
+        },
+        {
+          "line": 634,
+          "kind": "tmp_literal",
+          "value": "/tmp/20251231.dat"
+        },
+        {
+          "line": 635,
+          "kind": "tmp_literal",
+          "value": "/tmp/20250331.dat"
+        }
+      ]
+    },
+    {
+      "path": "tests/test_strategy_pool.py",
+      "category": "test",
+      "findings": [
+        {
+          "line": 5,
+          "kind": "import",
+          "value": "concurrent.futures"
+        }
+      ]
+    },
+    {
+      "path": "tests/test_temperature_window_parallel.py",
+      "category": "test",
+      "findings": [
+        {
+          "line": 64,
+          "kind": "import",
+          "value": "multiprocessing"
+        }
+      ]
+    },
+    {
+      "path": "tests/test_update_financial_ts_package_refresh.py",
+      "category": "test",
+      "findings": [
+        {
+          "line": 30,
+          "kind": "call",
+          "value": "subprocess.run"
+        }
+      ]
+    },
+    {
+      "path": "tests/test_update_financial_ts_revisions.py",
+      "category": "test",
+      "findings": [
+        {
+          "line": 16,
+          "kind": "tmp_literal",
+          "value": "/tmp/gpcw20260930.zip"
+        }
+      ]
+    },
+    {
+      "path": "tests/test_watchlist_columns.py",
+      "category": "test",
+      "findings": [
+        {
+          "line": 27,
+          "kind": "call",
+          "value": "subprocess.run"
+        }
+      ]
+    }
+  ]
+}

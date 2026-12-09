@@ -7,7 +7,9 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-SNAPSHOT = Path(__file__).resolve().parents[2] / "data/derived/datasets/final/stock_filter_market_metrics_current.json"
+from app.config import DERIVED_FINAL_DIR
+
+SNAPSHOT = DERIVED_FINAL_DIR / "stock_filter_market_metrics_current.json"
 
 
 @lru_cache(maxsize=2)

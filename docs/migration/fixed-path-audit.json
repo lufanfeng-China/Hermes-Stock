@@ -1,0 +1,2873 @@
+{
+  "generated_for_commit": "085be5ad85a08670e9f7fcb614322a7daf0f71a4",
+  "patterns": {
+    "linux_home": "/home/lufanfeng",
+    "wsl_mount": "/mnt/[a-zA-Z]/",
+    "tmp_path": "(?<![A-Za-z0-9_])/tmp(?:/|\\\\b)",
+    "venv_path": "(?:/home/[^\\s\\\"\\']+)?/\\.venvs/|\\.venv[s]?/",
+    "desktop_output": "Desktop[/\\\\]+output",
+    "windows_user": "Sky\\.Lu|C:[/\\\\]+Users[/\\\\]+[^/\\\\\\s\\\"\\']+",
+    "tdx_literal": "/mnt/c/new_tdx64|/home/lufanfeng/tdx_data|C:[/\\\\]+new_tdx64"
+  },
+  "registered_pipeline_scripts": [
+    "build_all_a_equal_weight_index.py",
+    "build_concept_temperature.py",
+    "build_financial_health_peer_snapshot.py",
+    "build_financial_sector_health_snapshot.py",
+    "build_financial_snapshot_from_warehouse.py",
+    "build_good_stock_financial_snapshot.py",
+    "build_good_stock_undervaluation_current.py",
+    "build_industry_metric_snapshot.py",
+    "build_industry_relative_valuation_snapshot.py",
+    "build_macd_signals.py",
+    "build_market_relative_strength.py",
+    "build_stock_filter_fundamental_history.py",
+    "build_stock_filter_market_snapshot.py",
+    "build_stock_filter_pe_percentile_snapshot.py",
+    "build_stock_filter_qfq_daily.py",
+    "build_stock_filter_turnover_percentile_snapshot.py",
+    "build_strict_financial_health_snapshot.py",
+    "build_swing_snapshot.py",
+    "build_swing_state_runs.py",
+    "build_wyckoff_snapshot.py",
+    "parse_industry_dataset.py",
+    "predict_kronos.py",
+    "refresh_rps_daily.py",
+    "sync_tdx_qfq_exports.py",
+    "update_financial_sector_external.py",
+    "update_financial_ts.py"
+  ],
+  "actual_pipeline_scripts": [
+    "build_all_a_equal_weight_index.py",
+    "build_concept_temperature.py",
+    "build_financial_health_peer_snapshot.py",
+    "build_financial_sector_health_snapshot.py",
+    "build_financial_snapshot_from_warehouse.py",
+    "build_good_stock_financial_snapshot.py",
+    "build_good_stock_undervaluation_current.py",
+    "build_industry_metric_snapshot.py",
+    "build_industry_relative_valuation_snapshot.py",
+    "build_macd_signals.py",
+    "build_market_relative_strength.py",
+    "build_stock_filter_fundamental_history.py",
+    "build_stock_filter_market_snapshot.py",
+    "build_stock_filter_pe_percentile_snapshot.py",
+    "build_stock_filter_qfq_daily.py",
+    "build_stock_filter_turnover_percentile_snapshot.py",
+    "build_strict_financial_health_snapshot.py",
+    "build_swing_snapshot.py",
+    "build_swing_state_runs.py",
+    "build_wyckoff_snapshot.py",
+    "parse_industry_dataset.py",
+    "refresh_rps_daily.py",
+    "sync_tdx_qfq_exports.py",
+    "update_financial_sector_external.py",
+    "update_financial_ts.py"
+  ],
+  "optional_pipeline_scripts": [
+    "predict_kronos.py"
+  ],
+  "file_counts_by_category": {
+    "production_app": 11,
+    "active_pipeline_script": 7,
+    "historical_or_manual_script": 83,
+    "optional_pipeline_script": 1,
+    "test": 13
+  },
+  "occurrence_counts": {
+    "linux_home": 150,
+    "wsl_mount": 83,
+    "tmp_path": 34,
+    "venv_path": 14,
+    "desktop_output": 39,
+    "windows_user": 40,
+    "tdx_literal": 115
+  },
+  "files": [
+    {
+      "path": "app/archive/jobs.py",
+      "category": "production_app",
+      "hits": [
+        {
+          "line": 26,
+          "kinds": [
+            "linux_home",
+            "venv_path"
+          ],
+          "text": "TONGDAXIN_PYTHON = \"/home/lufanfeng/.venvs/moontdx-china-stock-data/bin/python\""
+        },
+        {
+          "line": 27,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "TONGDAXIN_DIR = \"/home/lufanfeng/tdx_data\""
+        },
+        {
+          "line": 31,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "TDXHY_PATH = Path(\"/home/lufanfeng/tdx_data/T0002/hq_cache/tdxhy.cfg\")"
+        },
+        {
+          "line": 32,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "TDXZS3_PATH = Path(\"/home/lufanfeng/tdx_data/T0002/hq_cache/tdxzs3.cfg\")"
+        },
+        {
+          "line": 33,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "TDXZS_PATH = Path(\"/home/lufanfeng/tdx_data/T0002/hq_cache/tdxzs.cfg\")"
+        },
+        {
+          "line": 34,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "EXTERN_SYS_PATH = Path(\"/home/lufanfeng/tdx_data/T0002/signals/extern_sys.txt\")"
+        },
+        {
+          "line": 149,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "source_file=DEFAULT_INDUSTRY_SOURCE_FILE if str(TDXHY_PATH).startswith(\"/home/lufanfeng/tdx_data/\") else str(TDXHY_PATH),"
+        },
+        {
+          "line": 156,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "source_file=DEFAULT_CONCEPT_SOURCE_FILE if str(EXTERN_SYS_PATH).startswith(\"/home/lufanfeng/tdx_data/\") else str(EXTERN_SYS_PATH),"
+        }
+      ]
+    },
+    {
+      "path": "app/config.py",
+      "category": "production_app",
+      "hits": [
+        {
+          "line": 14,
+          "kinds": [
+            "linux_home",
+            "venv_path"
+          ],
+          "text": "TONGDAXIN_PYTHON = \"/home/lufanfeng/.venvs/moontdx-china-stock-data/bin/python\""
+        },
+        {
+          "line": 15,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "TONGDAXIN_DIR = \"/home/lufanfeng/tdx_data\""
+        },
+        {
+          "line": 17,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "TDX_QFQ_EXPORT_DIR = Path(\"/mnt/c/new_tdx64/T0002/export\")"
+        }
+      ]
+    },
+    {
+      "path": "app/handler.py",
+      "category": "production_app",
+      "hits": [
+        {
+          "line": 416,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "reader = Reader.factory(market=\"std\", tdxdir=\"/home/lufanfeng/tdx_data\")"
+        },
+        {
+          "line": 480,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "reader = Reader.factory(market=\"std\", tdxdir=\"/home/lufanfeng/tdx_data\")"
+        },
+        {
+          "line": 560,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "reader = Reader.factory(market=\"std\", tdxdir=\"/home/lufanfeng/tdx_data\")"
+        },
+        {
+          "line": 1706,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "_sys.path.insert(0, \"/home/lufanfeng/Kronos\")"
+        },
+        {
+          "line": 2587,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "with open(\"/mnt/c/new_tdx64/T0002/signals/extern_sys.txt\", \"r\", encoding=\"gbk\", errors=\"ignore\") as f:"
+        }
+      ]
+    },
+    {
+      "path": "app/industry/heatmap.py",
+      "category": "production_app",
+      "hits": [
+        {
+          "line": 18,
+          "kinds": [
+            "linux_home",
+            "venv_path"
+          ],
+          "text": "TONGDAXIN_PYTHON = \"/home/lufanfeng/.venvs/moontdx-china-stock-data/bin/python\""
+        },
+        {
+          "line": 19,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "TONGDAXIN_DIR = \"/home/lufanfeng/tdx_data\""
+        }
+      ]
+    },
+    {
+      "path": "app/pipeline/commands.py",
+      "category": "production_app",
+      "hits": [
+        {
+          "line": 14,
+          "kinds": [
+            "linux_home",
+            "venv_path"
+          ],
+          "text": "TONGDAXIN_PYTHON = \"/home/lufanfeng/.venvs/moontdx-china-stock-data/bin/python\""
+        },
+        {
+          "line": 15,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "TONGDAXIN_DIR = \"/home/lufanfeng/tdx_data\""
+        }
+      ]
+    },
+    {
+      "path": "app/pipeline/runner.py",
+      "category": "production_app",
+      "hits": [
+        {
+          "line": 28,
+          "kinds": [
+            "linux_home",
+            "venv_path"
+          ],
+          "text": "TONGDAXIN_PYTHON = \"/home/lufanfeng/.venvs/moontdx-china-stock-data/bin/python\""
+        }
+      ]
+    },
+    {
+      "path": "app/relative_valuation/daily_pe_percentile.py",
+      "category": "production_app",
+      "hits": [
+        {
+          "line": 135,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "warehouse_dir: Path | None = None, tdx_dir: str = \"/mnt/c/new_tdx64\","
+        }
+      ]
+    },
+    {
+      "path": "app/search/index.py",
+      "category": "production_app",
+      "hits": [
+        {
+          "line": 22,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "(\"sh\", Path(\"/home/lufanfeng/tdx_data/T0002/hq_cache/shs.tnf\")),"
+        },
+        {
+          "line": 23,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "(\"sz\", Path(\"/home/lufanfeng/tdx_data/T0002/hq_cache/szs.tnf\")),"
+        },
+        {
+          "line": 24,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "(\"bj\", Path(\"/home/lufanfeng/tdx_data/T0002/hq_cache/bjs.tnf\")),"
+        },
+        {
+          "line": 1017,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "\"--tdxdir\", \"/home/lufanfeng/tdx_data\","
+        },
+        {
+          "line": 1904,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "reader = Reader.factory(market=\"std\", tdxdir=\"/home/lufanfeng/tdx_data\")"
+        },
+        {
+          "line": 1920,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "reader = Reader.factory(market=\"std\", tdxdir=\"/home/lufanfeng/tdx_data\")"
+        },
+        {
+          "line": 1938,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "reader = Reader.factory(market=\"std\", tdxdir=\"/home/lufanfeng/tdx_data\")"
+        },
+        {
+          "line": 2831,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "_TDX_DIR = \"/mnt/c/new_tdx64\""
+        }
+      ]
+    },
+    {
+      "path": "app/stock_filter_scope.py",
+      "category": "production_app",
+      "hits": [
+        {
+          "line": 15,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "CONCEPT_MAPPING_PATH = Path(\"/mnt/c/new_tdx64/T0002/export/概念板块.txt\")"
+        }
+      ]
+    },
+    {
+      "path": "app/tdx/kline.py",
+      "category": "production_app",
+      "hits": [
+        {
+          "line": 5,
+          "kinds": [
+            "linux_home",
+            "venv_path"
+          ],
+          "text": "TONGDAXIN_PYTHON = \"/home/lufanfeng/.venvs/moontdx-china-stock-data/bin/python\""
+        },
+        {
+          "line": 6,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "TONGDAXIN_DIR = \"/mnt/c/new_tdx64\""
+        }
+      ]
+    },
+    {
+      "path": "app/wyckoff_snapshot.py",
+      "category": "production_app",
+      "hits": [
+        {
+          "line": 24,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "DEFAULT_EXPORT_DIR = Path('/mnt/c/new_tdx64/T0002/export')"
+        }
+      ]
+    },
+    {
+      "path": "scripts/analyze_surge_features.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 13,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "TDX_DIR = \"/mnt/c/new_tdx64\""
+        },
+        {
+          "line": 16,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "with open(\"/tmp/csi300_constituents.json\") as f:"
+        }
+      ]
+    },
+    {
+      "path": "scripts/archive_tdx_concept_mapping.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 21,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "SOURCE=Path('/mnt/c/new_tdx64/T0002/export/概念板块.txt')"
+        }
+      ]
+    },
+    {
+      "path": "scripts/audit_swing_snapshot.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 11,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "BASELINE=Path('/mnt/c/Users/Sky.Lu/Desktop/output/swing_main_states_v5_2026-10-30.csv')"
+        }
+      ]
+    },
+    {
+      "path": "scripts/audit_wyckoff_event_quality.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 301,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "parser.add_argument('--export-dir', type=Path, default=Path('/mnt/c/new_tdx64/T0002/export'))"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_002250_ma10_ma60.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 14,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "TDX_DIR = \"/mnt/c/new_tdx64\""
+        },
+        {
+          "line": 219,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "out_path = f\"/mnt/c/Users/Sky.Lu/Desktop/output/backtest_{SYMBOL}_ma10_ma60.txt\""
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_2022_rps.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 17,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "PROJECT = Path('/home/lufanfeng/Project-Hermes-Stock')"
+        },
+        {
+          "line": 19,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "TDX = '/home/lufanfeng/tdx_data'"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_2023_12.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 11,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "PROJECT = Path('/home/lufanfeng/Project-Hermes-Stock')"
+        },
+        {
+          "line": 12,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "TDX = '/home/lufanfeng/tdx_data'"
+        },
+        {
+          "line": 143,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "rps_path = Path(\"/tmp/dec2023_rps.json\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_2025_2026_monthly.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 12,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "PROJECT = Path('/home/lufanfeng/Project-Hermes-Stock')"
+        },
+        {
+          "line": 13,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "TDX = '/home/lufanfeng/tdx_data'"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_2560_simple_capital_mtm_v5.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 25,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "OUTPUT = Path(\"/mnt/c/Users/Sky.Lu/Desktop/output/2560简化版_CSI300_300万600万1000万_逐起点年度MTM_v5_20260728.txt\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_2560_v2.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 31,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "DEFAULT_TDX_DIR = \"/mnt/c/new_tdx64\""
+        },
+        {
+          "line": 32,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "DEFAULT_CONSTITUENTS = \"/tmp/csi300_constituents.json\""
+        },
+        {
+          "line": 97,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "# These predicates exactly reproduce /tmp/backtest_2560_yearly.py lines 47-59."
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_30d_bull_volume_csi300_mtm.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 20,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "ROOT = Path(\"/home/lufanfeng/Project-Hermes-Stock\")"
+        },
+        {
+          "line": 25,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "DEFAULT_TDX = \"/home/lufanfeng/tdx_data\""
+        },
+        {
+          "line": 177,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "parser.add_argument(\"--output-dir\", default=\"/mnt/c/Users/Sky.Lu/Desktop/output\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_bz_active_gc_pe.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 13,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "BASE = Path('/home/lufanfeng/Project-Hermes-Stock')"
+        },
+        {
+          "line": 52,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "reader = Reader.factory(market='std', tdxdir='/home/lufanfeng/tdx_data')"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_concept_temperature_high_breadth_rebound_v1.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 21,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user",
+            "tdx_literal"
+          ],
+          "text": "START=pd.Timestamp('2025-01-01'); QFQ=Path('/mnt/c/new_tdx64/T0002/export'); OUT=Path('/mnt/c/Users/Sky.Lu/Desktop/output')"
+        },
+        {
+          "line": 51,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "reader=Reader.factory(market='std',tdxdir='/home/lufanfeng/tdx_data'); raw_cache={}; trades=[]; diagnostics=[]"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_concept_temperature_risk_overlay_v1.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 20,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user",
+            "tdx_literal"
+          ],
+          "text": "OUT=Path('/mnt/c/Users/Sky.Lu/Desktop/output'); QFQ=Path('/mnt/c/new_tdx64/T0002/export'); FEE=.002"
+        },
+        {
+          "line": 60,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "reader=Reader.factory(market='std',tdxdir='/home/lufanfeng/tdx_data'); raws={}; rows=[]"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_concept_temperature_rotation_v1.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 22,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "QFQ_DIR = Path('/mnt/c/new_tdx64/T0002/export')"
+        },
+        {
+          "line": 24,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "RAW_TDX = '/home/lufanfeng/tdx_data'"
+        },
+        {
+          "line": 159,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "out=Path('/mnt/c/Users/Sky.Lu/Desktop/output')"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_concept_temperature_rps_context_v1.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 22,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "OBS=Path('/mnt/c/Users/Sky.Lu/Desktop/output/concept_temperature_weekly_observations_2025_20260803.parquet')"
+        },
+        {
+          "line": 23,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "MAP=Path('/mnt/c/new_tdx64/T0002/export/概念板块.txt')"
+        },
+        {
+          "line": 24,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "OUT=Path('/mnt/c/Users/Sky.Lu/Desktop/output')"
+        },
+        {
+          "line": 69,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "reader=Reader.factory(market='std',tdxdir='/home/lufanfeng/tdx_data'); cache={}; rows=[]"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_csi300_eight_signals_mtm_v4.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 31,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "TDX_DIR = \"/mnt/c/new_tdx64\""
+        },
+        {
+          "line": 34,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "OUTPUT = Path(\"/mnt/c/Users/Sky.Lu/Desktop/output/CSI300_八方案_含极值金叉_逐起点年度MTM_含平均持股天数_v4_20260728.txt\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_csi300_seven_signals_mtm_v1.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 31,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "TDX_DIR = \"/mnt/c/new_tdx64\""
+        },
+        {
+          "line": 34,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "OUTPUT = Path(\"/mnt/c/Users/Sky.Lu/Desktop/output/CSI300_七方案_逐起点年度MTM_v1_20260728.txt\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_csi300_seven_signals_mtm_v2.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 31,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "TDX_DIR = \"/mnt/c/new_tdx64\""
+        },
+        {
+          "line": 34,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "OUTPUT = Path(\"/mnt/c/Users/Sky.Lu/Desktop/output/CSI300_七方案_逐起点年度MTM_v2_20260728.txt\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_csi300_seven_signals_mtm_v3.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 31,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "TDX_DIR = \"/mnt/c/new_tdx64\""
+        },
+        {
+          "line": 34,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "OUTPUT = Path(\"/mnt/c/Users/Sky.Lu/Desktop/output/CSI300_七方案_逐起点年度MTM_含平均持股天数_v3_20260728.txt\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_dedup_compare.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 11,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "PROJECT = Path('/home/lufanfeng/Project-Hermes-Stock')"
+        },
+        {
+          "line": 13,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "TDX = '/home/lufanfeng/tdx_data'"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_ema_6_18_108_688019_strict_mtm_v1.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 18,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "TDX_DIR = \"/home/lufanfeng/tdx_data\""
+        },
+        {
+          "line": 19,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "OUT_DIR = Path(\"/mnt/c/Users/Sky.Lu/Desktop/output\")"
+        },
+        {
+          "line": 215,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "\"数据：/home/lufanfeng/tdx_data 本地 TDX 原始/未复权日线；无费税、滑点、涨跌停/停牌成交限制。\","
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_ema_6_18_108_688019_strict_mtm_v2.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 18,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "TDX_DIR = \"/home/lufanfeng/tdx_data\""
+        },
+        {
+          "line": 19,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "OUT_DIR = Path(\"/mnt/c/Users/Sky.Lu/Desktop/output\")"
+        },
+        {
+          "line": 210,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "\"数据：/home/lufanfeng/tdx_data 本地 TDX 原始/未复权日线；无费税、滑点、涨跌停/停牌成交限制。\","
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_ema_6_18_108_688019_strict_mtm_v3.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 18,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "TDX_DIR = \"/home/lufanfeng/tdx_data\""
+        },
+        {
+          "line": 19,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "OUT_DIR = Path(\"/mnt/c/Users/Sky.Lu/Desktop/output\")"
+        },
+        {
+          "line": 212,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "\"数据：/home/lufanfeng/tdx_data 本地 TDX 原始/未复权日线；无费税、滑点、涨跌停/停牌成交限制。\","
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_excel_strategy_id1_csi300_2012.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 11,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "sys.path.insert(0, \"/home/lufanfeng\")"
+        },
+        {
+          "line": 16,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "OUT = Path(\"/mnt/c/Users/Sky.Lu/Desktop/output/价格突破20日均线_CSI300_2012起_含成本_T1退出_20260731_v1\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_excel_strategy_library_2015.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 192,
+          "kinds": [
+            "linux_home",
+            "wsl_mount",
+            "windows_user",
+            "tdx_literal"
+          ],
+          "text": "ap=argparse.ArgumentParser(); ap.add_argument('--workbook',default='/mnt/c/Users/Sky.Lu/OneDrive - Thermo Fisher Scientific/Documents/股票/outputs/019fb5b5-d55d-7401-99b3-811bcaf6cfc0/A股交易策略库_45策略.xlsx'); ap.add_argument('--tdx',default='/home/lufanfeng/tdx_data'); args=ap.parse_args()"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_final_summary.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 10,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "PROJECT = Path('/home/lufanfeng/Project-Hermes-Stock')"
+        },
+        {
+          "line": 12,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "TDX = '/home/lufanfeng/tdx_data'"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_golden_cross_qfq.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 9,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "CACHE_DIR = Path(\"/home/lufanfeng/.cache/stock_qfq\")"
+        },
+        {
+          "line": 10,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "TDX_DIR = \"/mnt/c/new_tdx64\""
+        },
+        {
+          "line": 13,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "ds = Path(\"/home/lufanfeng/Project-Hermes-Stock/data/derived/datasets/final/dataset_stock_industry_current.json\")"
+        },
+        {
+          "line": 178,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "out = Path(\"/mnt/c/Users/Sky.Lu/Desktop/output/backtest_golden_cross_qfq.txt\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_h1_h2_h3_csi300_qfq_mtm_v1.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 11,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "ROOT=Path('/home/lufanfeng/Project-Hermes-Stock')"
+        },
+        {
+          "line": 24,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "OUT=Path('/mnt/c/Users/Sky.Lu/Desktop/output')"
+        },
+        {
+          "line": 110,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "reader=Reader.factory(market='std',tdxdir='/home/lufanfeng/tdx_data')"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_high_pullback_breakout_csi300_mtm.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 22,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "ROOT = Path(\"/home/lufanfeng/Project-Hermes-Stock\")"
+        },
+        {
+          "line": 27,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "DEFAULT_TDX = \"/home/lufanfeng/tdx_data\""
+        },
+        {
+          "line": 173,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "ap.add_argument(\"--tdx-dir\", default=DEFAULT_TDX); ap.add_argument(\"--output-dir\", default=\"/mnt/c/Users/Sky.Lu/Desktop/output\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_hs300_ma10_ma60.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 17,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "TDX_DIR = \"/mnt/c/new_tdx64\""
+        },
+        {
+          "line": 22,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "cache_path = \"/tmp/csi300_constituents.json\""
+        },
+        {
+          "line": 276,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "out_path = Path(\"/mnt/c/Users/Sky.Lu/Desktop/output/backtest_hs300_ma10_ma60.txt\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_immortal_trend_2023.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 9,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "PROJECT = Path('/home/lufanfeng/Project-Hermes-Stock')"
+        },
+        {
+          "line": 11,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "TDX = '/home/lufanfeng/tdx_data'"
+        },
+        {
+          "line": 18,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "rps_path = Path(\"/tmp/dec2023_rps.json\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_immortal_trend_4years.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 11,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "PROJECT = Path('/home/lufanfeng/Project-Hermes-Stock')"
+        },
+        {
+          "line": 13,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "TDX = '/home/lufanfeng/tdx_data'"
+        },
+        {
+          "line": 86,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "rps_path = Path(\"/tmp/dec2023_rps.json\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_immortal_trend_batch.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 11,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "PROJECT = Path('/home/lufanfeng/Project-Hermes-Stock')"
+        },
+        {
+          "line": 13,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "TDX = '/home/lufanfeng/tdx_data'"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_immortal_trend_may2026.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 10,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "PROJECT = Path('/home/lufanfeng/Project-Hermes-Stock')"
+        },
+        {
+          "line": 12,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "TDX = '/home/lufanfeng/tdx_data'"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_immortal_trend_pure.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 10,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "PROJECT = Path('/home/lufanfeng/Project-Hermes-Stock')"
+        },
+        {
+          "line": 12,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "TDX = '/home/lufanfeng/tdx_data'"
+        },
+        {
+          "line": 67,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "rps_path = Path(\"/tmp/dec2023_rps.json\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_ma25_rps_three_position_csi300_v1.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 28,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "DEFAULT_OUTPUT_DIR = Path(\"/mnt/c/Users/Sky.Lu/Desktop/output\")"
+        },
+        {
+          "line": 29,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "DEFAULT_RAW_TDX_DIR = \"/home/lufanfeng/tdx_data\""
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_macd_2026_full.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 7,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "TDX_DIR='/mnt/c/new_tdx64'; LOT=50000; START='2026-01-01'"
+        },
+        {
+          "line": 8,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "ds=Path('/home/lufanfeng/Project-Hermes-Stock/data/derived/datasets/final/dataset_stock_industry_current.json')"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_macd_extreme_gc.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 13,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "TDX_DIR = \"/mnt/c/new_tdx64\""
+        },
+        {
+          "line": 17,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "with open(\"/tmp/csi300_constituents.json\") as f:"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_macd_yearly.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 7,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "TDX_DIR='/mnt/c/new_tdx64'; LOT=50000"
+        },
+        {
+          "line": 8,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "with open('/tmp/csi300_constituents.json') as f:"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_pe_ttm_final.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 4,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "BASE=Path('/home/lufanfeng/Project-Hermes-Stock')"
+        },
+        {
+          "line": 5,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "reader=Reader.factory(market='std',tdxdir='/home/lufanfeng/tdx_data')"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_pullback_rebound_t_v1.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 88,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "ap=argparse.ArgumentParser();ap.add_argument('--start',default='2025-01-01');ap.add_argument('--output-dir',type=Path,default=Path('/mnt/c/Users/Sky.Lu/Desktop/output'));ap.add_argument('--tdxdir',default=TONGDAXIN_DIR);ap.add_argument('--qfq-export-dir',type=Path,default=TDX_QFQ_EXPORT_DIR);a=ap.parse_args()"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_rps_daily.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 4,
+          "kinds": [
+            "venv_path"
+          ],
+          "text": "~/.venvs/moontdx-china-stock-data/bin/python scripts/backtest_rps_daily.py"
+        },
+        {
+          "line": 7,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "sys.path.insert(0, '/home/lufanfeng/Project-Hermes-Stock')"
+        },
+        {
+          "line": 12,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "PROJECT = Path('/home/lufanfeng/Project-Hermes-Stock')"
+        },
+        {
+          "line": 13,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "TDX = '/home/lufanfeng/tdx_data'"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_rps_first_csi300_mtm.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 21,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "ROOT = Path(\"/home/lufanfeng/Project-Hermes-Stock\")"
+        },
+        {
+          "line": 27,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "DEFAULT_TDX = \"/home/lufanfeng/tdx_data\""
+        },
+        {
+          "line": 253,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "ap.add_argument(\"--output-dir\", default=\"/mnt/c/Users/Sky.Lu/Desktop/output\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_rps_full_cycle.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 17,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "PROJECT = Path('/home/lufanfeng/Project-Hermes-Stock')"
+        },
+        {
+          "line": 18,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "TDX = '/home/lufanfeng/tdx_data'"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_rps_horizon_monthly.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 12,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "PROJECT = Path('/home/lufanfeng/Project-Hermes-Stock')"
+        },
+        {
+          "line": 14,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "TDX = '/home/lufanfeng/tdx_data'"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_rps_immortal_hybrid.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 12,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "PROJECT = Path('/home/lufanfeng/Project-Hermes-Stock')"
+        },
+        {
+          "line": 14,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "TDX = '/home/lufanfeng/tdx_data'"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_rps_ma60_dynamic.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 17,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "PROJECT = Path('/home/lufanfeng/Project-Hermes-Stock')"
+        },
+        {
+          "line": 18,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "TDX = '/home/lufanfeng/tdx_data'"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_rps_monthly_full.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 16,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "PROJECT = Path('/home/lufanfeng/Project-Hermes-Stock')"
+        },
+        {
+          "line": 17,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "TDX = '/home/lufanfeng/tdx_data'"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_single_stock_daily_t_v1.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 223,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "parser.add_argument(\"--output-dir\", type=Path, default=Path(\"/mnt/c/Users/Sky.Lu/Desktop/output\"))"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_slingshot_csi300_mtm.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 14,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "ROOT = Path(\"/home/lufanfeng/Project-Hermes-Stock\")"
+        },
+        {
+          "line": 18,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "TDX_DIR = \"/mnt/c/new_tdx64\""
+        },
+        {
+          "line": 206,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "parser.add_argument(\"--output-dir\", default=\"/mnt/c/Users/Sky.Lu/Desktop/output\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_surge_breakout.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 13,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "TDX_DIR = \"/mnt/c/new_tdx64\""
+        },
+        {
+          "line": 16,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "cache = \"/tmp/csi300_constituents.json\""
+        },
+        {
+          "line": 342,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "out = Path(\"/mnt/c/Users/Sky.Lu/Desktop/output/backtest_surge_breakout_compare.txt\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_surge_fullmarket.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 8,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "TDX_DIR = \"/mnt/c/new_tdx64\""
+        },
+        {
+          "line": 11,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "ds = Path(\"/home/lufanfeng/Project-Hermes-Stock/data/derived/datasets/final/dataset_stock_industry_current.json\")"
+        },
+        {
+          "line": 130,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "out = Path(\"/mnt/c/Users/Sky.Lu/Desktop/output/backtest_surge_fullmarket.txt\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/backtest_vcp_pullback_csi300_mtm.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 22,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "ROOT = Path(\"/home/lufanfeng/Project-Hermes-Stock\")"
+        },
+        {
+          "line": 27,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "DEFAULT_TDX = \"/home/lufanfeng/tdx_data\""
+        },
+        {
+          "line": 197,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "parser.add_argument(\"--output-dir\", default=\"/mnt/c/Users/Sky.Lu/Desktop/output\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/batch_competitive_edge.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 6,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "sys.path.insert(0, '/home/lufanfeng/Project-Hermes-Stock')"
+        },
+        {
+          "line": 10,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "with open('/tmp/csi300_approx.json') as f:"
+        },
+        {
+          "line": 14,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "cache_dir = Path('/home/lufanfeng/Project-Hermes-Stock/data/derived/cache/competitive_edge')"
+        }
+      ]
+    },
+    {
+      "path": "scripts/batch_competitive_edge_csi1000.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 6,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "sys.path.insert(0, '/home/lufanfeng/Project-Hermes-Stock')"
+        },
+        {
+          "line": 9,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "with open('/tmp/csi1000_approx.json') as f: stocks = json.load(f)"
+        },
+        {
+          "line": 11,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "cache_dir = Path('/home/lufanfeng/Project-Hermes-Stock/data/derived/cache/competitive_edge')"
+        }
+      ]
+    },
+    {
+      "path": "scripts/batch_competitive_edge_csi500.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 6,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "sys.path.insert(0, '/home/lufanfeng/Project-Hermes-Stock')"
+        },
+        {
+          "line": 9,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "with open('/tmp/csi500_approx.json') as f:"
+        },
+        {
+          "line": 12,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "cache_dir = Path('/home/lufanfeng/Project-Hermes-Stock/data/derived/cache/competitive_edge')"
+        }
+      ]
+    },
+    {
+      "path": "scripts/batch_competitive_edge_rem1.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 6,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "sys.path.insert(0, '/home/lufanfeng/Project-Hermes-Stock')"
+        },
+        {
+          "line": 9,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "with open('/tmp/remaining_batch_1.json') as f: stocks = json.load(f)"
+        },
+        {
+          "line": 11,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "cache_dir = Path('/home/lufanfeng/Project-Hermes-Stock/data/derived/cache/competitive_edge')"
+        }
+      ]
+    },
+    {
+      "path": "scripts/batch_competitive_edge_rem2.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 6,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "sys.path.insert(0, '/home/lufanfeng/Project-Hermes-Stock')"
+        },
+        {
+          "line": 9,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "with open('/tmp/remaining_batch_2.json') as f: stocks = json.load(f)"
+        },
+        {
+          "line": 11,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "cache_dir = Path('/home/lufanfeng/Project-Hermes-Stock/data/derived/cache/competitive_edge')"
+        }
+      ]
+    },
+    {
+      "path": "scripts/batch_competitive_edge_rem3.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 6,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "sys.path.insert(0, '/home/lufanfeng/Project-Hermes-Stock')"
+        },
+        {
+          "line": 9,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "with open('/tmp/remaining_batch_3.json') as f: stocks = json.load(f)"
+        },
+        {
+          "line": 11,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "cache_dir = Path('/home/lufanfeng/Project-Hermes-Stock/data/derived/cache/competitive_edge')"
+        }
+      ]
+    },
+    {
+      "path": "scripts/batch_competitive_edge_rem4.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 6,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "sys.path.insert(0, '/home/lufanfeng/Project-Hermes-Stock')"
+        },
+        {
+          "line": 9,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "with open('/tmp/remaining_batch_4.json') as f: stocks = json.load(f)"
+        },
+        {
+          "line": 11,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "cache_dir = Path('/home/lufanfeng/Project-Hermes-Stock/data/derived/cache/competitive_edge')"
+        }
+      ]
+    },
+    {
+      "path": "scripts/build_concept_temperature.py",
+      "category": "active_pipeline_script",
+      "hits": [
+        {
+          "line": 24,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "CONCEPT_MAPPING_PATH = Path('/mnt/c/new_tdx64/T0002/export/概念板块.txt')"
+        }
+      ]
+    },
+    {
+      "path": "scripts/build_concept_theme_clusters.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 19,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "mapping_path=Path('/mnt/c/new_tdx64/T0002/export/概念板块.txt')"
+        }
+      ]
+    },
+    {
+      "path": "scripts/build_financial_ts_2020_2021.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 7,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "TS_DIR = Path(\"/home/lufanfeng/Project-Hermes-Stock/data/derived/financial_ts/by_quarter\")"
+        },
+        {
+          "line": 8,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "CW_DIR = Path(\"/home/lufanfeng/tdx_data/vipdoc/cw\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/build_h1_h2_h3_annual_matrix_v1.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 7,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "ROOT=Path('/home/lufanfeng/Project-Hermes-Stock')"
+        },
+        {
+          "line": 8,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "OUT=Path('/mnt/c/Users/Sky.Lu/Desktop/output')"
+        },
+        {
+          "line": 9,
+          "kinds": [
+            "linux_home",
+            "venv_path"
+          ],
+          "text": "PY='/home/lufanfeng/.venvs/moontdx-china-stock-data/bin/python'"
+        }
+      ]
+    },
+    {
+      "path": "scripts/build_macd_signals.py",
+      "category": "active_pipeline_script",
+      "hits": [
+        {
+          "line": 22,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "DEFAULT_TDX_DIR = \"/home/lufanfeng/tdx_data\""
+        }
+      ]
+    },
+    {
+      "path": "scripts/build_price_percentile.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 21,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "TDX_DIR = r\"/home/lufanfeng/tdx_data\"  # WSL path"
+        }
+      ]
+    },
+    {
+      "path": "scripts/build_stock_filter_pe_percentile_snapshot.py",
+      "category": "active_pipeline_script",
+      "hits": [
+        {
+          "line": 31,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "TDX_DIR = Path(\"/mnt/c/new_tdx64\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/build_technical_eval.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 7,
+          "kinds": [
+            "venv_path"
+          ],
+          "text": "~/.venvs/moontdx-china-stock-data/bin/python scripts/build_technical_eval.py"
+        },
+        {
+          "line": 8,
+          "kinds": [
+            "venv_path"
+          ],
+          "text": "~/.venvs/moontdx-china-stock-data/bin/python scripts/build_technical_eval.py --trading-day 2026-05-08"
+        },
+        {
+          "line": 28,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "TDX_DIR = \"/home/lufanfeng/tdx_data\""
+        }
+      ]
+    },
+    {
+      "path": "scripts/compare_macd_extreme_gc_primary_temp3_mtm.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 38,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "DEFAULT_MAPPING = Path(\"/mnt/c/new_tdx64/T0002/export/概念板块.txt\")"
+        },
+        {
+          "line": 39,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "DEFAULT_RAW_TDX = Path(\"/mnt/c/new_tdx64\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/extract_niche_leaders.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 6,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "cache_dir = Path('/home/lufanfeng/Project-Hermes-Stock/data/derived/cache/competitive_edge')"
+        },
+        {
+          "line": 7,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "output_dir = Path('/home/lufanfeng/Project-Hermes-Stock/data/derived/datasets/final')"
+        }
+      ]
+    },
+    {
+      "path": "scripts/financial_ts_builder.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 27,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "TDX_CW  = Path(os.environ.get(\"TDX_CW_DIR\", \"/home/lufanfeng/tdx_data/vipdoc/cw\"))"
+        },
+        {
+          "line": 33,
+          "kinds": [
+            "linux_home",
+            "venv_path"
+          ],
+          "text": "PYTHON_TDX = \"/home/lufanfeng/.venvs/moontdx-china-stock-data/bin/python\""
+        },
+        {
+          "line": 34,
+          "kinds": [
+            "linux_home",
+            "venv_path"
+          ],
+          "text": "sys.path.insert(0, \"/home/lufanfeng/.venvs/moontdx-china-stock-data/lib/python3.12/site-packages\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/gen_equity_mtm.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 7,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "STATE = \"/home/lufanfeng/Project-Hermes-Stock/data/derived/datasets/final/macd_gc_state.json\""
+        },
+        {
+          "line": 8,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "OUTPUT = \"/home/lufanfeng/Project-Hermes-Stock/data/derived/datasets/final/macd_gc_equity_weekly.json\""
+        },
+        {
+          "line": 9,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "TDX = \"/mnt/c/new_tdx64\""
+        }
+      ]
+    },
+    {
+      "path": "scripts/monitor_forecast.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 17,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "TDX_DIR = \"/mnt/c/new_tdx64\""
+        },
+        {
+          "line": 18,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "PROJECT_DIR = Path(\"/home/lufanfeng/Project-Hermes-Stock\")"
+        },
+        {
+          "line": 20,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "DESKTOP_DIR = Path(\"/mnt/c/Users/Sky.Lu/Desktop/output\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/parse_concept_dataset.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 32,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "parser.add_argument(\"--extern-path\", default=\"/home/lufanfeng/tdx_data/T0002/signals/extern_sys.txt\")"
+        },
+        {
+          "line": 49,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "source_file=DEFAULT_CONCEPT_SOURCE_FILE if str(args.extern_path).startswith(\"/home/lufanfeng/tdx_data/\") else str(args.extern_path),"
+        }
+      ]
+    },
+    {
+      "path": "scripts/parse_industry_dataset.py",
+      "category": "active_pipeline_script",
+      "hits": [
+        {
+          "line": 31,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "parser.add_argument(\"--tdxhy-path\", default=\"/home/lufanfeng/tdx_data/T0002/hq_cache/tdxhy.cfg\")"
+        },
+        {
+          "line": 32,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "parser.add_argument(\"--tdxzs3-path\", default=\"/home/lufanfeng/tdx_data/T0002/hq_cache/tdxzs3.cfg\")"
+        },
+        {
+          "line": 33,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "parser.add_argument(\"--tdxzs-path\", default=\"/home/lufanfeng/tdx_data/T0002/hq_cache/tdxzs.cfg\")"
+        },
+        {
+          "line": 54,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "source_file=DEFAULT_INDUSTRY_SOURCE_FILE if str(args.tdxhy_path).startswith(\"/home/lufanfeng/tdx_data/\") else str(args.tdxhy_path),"
+        }
+      ]
+    },
+    {
+      "path": "scripts/predict_kronos.py",
+      "category": "optional_pipeline_script",
+      "hits": [
+        {
+          "line": 27,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "sys.path.insert(0, \"/home/lufanfeng/Kronos\")"
+        },
+        {
+          "line": 31,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "DEFAULT_TDX_DIR = \"/home/lufanfeng/tdx_data\""
+        }
+      ]
+    },
+    {
+      "path": "scripts/refresh_rps_daily.py",
+      "category": "active_pipeline_script",
+      "hits": [
+        {
+          "line": 27,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "DEFAULT_TDX_DIR = \"/home/lufanfeng/tdx_data\""
+        }
+      ]
+    },
+    {
+      "path": "scripts/research_pb20_exit_v1.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 20,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "DEFAULT_CANDIDATES = Path(\"/mnt/c/Users/Sky.Lu/Desktop/output/PB20极致压缩候选池历史样本_20260930_v1.csv\")"
+        },
+        {
+          "line": 21,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "DEFAULT_OUTPUT_DIR = Path(\"/mnt/c/Users/Sky.Lu/Desktop/output\")"
+        },
+        {
+          "line": 162,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "parser.add_argument(\"--tdxdir\", default=\"/home/lufanfeng/tdx_data\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/research_pre_surge_confirmation_v1.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 263,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "parser.add_argument(\"--output-dir\", type=Path, default=Path(\"/mnt/c/Users/Sky.Lu/Desktop/output\"))"
+        }
+      ]
+    },
+    {
+      "path": "scripts/retry_unspecified.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 6,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "sys.path.insert(0, '/home/lufanfeng/Project-Hermes-Stock')"
+        },
+        {
+          "line": 9,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "with open('/tmp/retry_unspecified.json') as f: stocks = json.load(f)"
+        }
+      ]
+    },
+    {
+      "path": "scripts/run_macd_backtest.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 14,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "STATE_FILE = \"/home/lufanfeng/Project-Hermes-Stock/data/derived/datasets/final/macd_gc_state.json\""
+        },
+        {
+          "line": 15,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "MTM_FILE = \"/home/lufanfeng/Project-Hermes-Stock/data/derived/datasets/final/macd_gc_equity_weekly.json\""
+        },
+        {
+          "line": 18,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "Path(\"/home/lufanfeng/Project-Hermes-Stock/data/derived/datasets/final/csi300_constituents_current_20260728.json\"),"
+        },
+        {
+          "line": 19,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "Path(\"/tmp/csi300_constituents.json\"),  # legacy temporary cache fallback"
+        },
+        {
+          "line": 29,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "reader = Reader.factory(market=\"std\", tdxdir=\"/mnt/c/new_tdx64\")"
+        },
+        {
+          "line": 171,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "sys.path.insert(0, \"/home/lufanfeng/Project-Hermes-Stock\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/run_macd_backtest_v3_percentile50_cash_mtm.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 14,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "PROJECT_ROOT = Path(\"/home/lufanfeng/Project-Hermes-Stock\")"
+        },
+        {
+          "line": 28,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "Path(\"/tmp/csi300_constituents.json\"),  # legacy fallback only"
+        },
+        {
+          "line": 79,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "reader = Reader.factory(market=\"std\", tdxdir=\"/mnt/c/new_tdx64\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/scan_double_golden_cross.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 14,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "TDX_DIR = \"/mnt/c/new_tdx64\""
+        },
+        {
+          "line": 17,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "ds = Path(\"/home/lufanfeng/Project-Hermes-Stock/data/derived/datasets/final/dataset_stock_industry_current.json\")"
+        },
+        {
+          "line": 151,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "out = Path(\"/mnt/c/Users/Sky.Lu/Desktop/output/golden_cross_confirm_scan.txt\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/scan_ma10_cross_ma60.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 15,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "TDX_DIR = \"/mnt/c/new_tdx64\""
+        },
+        {
+          "line": 37,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "ds_path = Path(\"/home/lufanfeng/Project-Hermes-Stock/data/derived/datasets/final/dataset_stock_industry_current.json\")"
+        },
+        {
+          "line": 137,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "out_path = Path(\"/mnt/c/Users/Sky.Lu/Desktop/output/ma10_cross_ma60_scan.txt\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/scan_ndif_thresholds.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 7,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "TDX_DIR='/mnt/c/new_tdx64'; LOT=50000"
+        },
+        {
+          "line": 8,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "with open('/tmp/csi300_constituents.json') as f:"
+        }
+      ]
+    },
+    {
+      "path": "scripts/scan_qfq.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 13,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "TDX_DIR = \"/mnt/c/new_tdx64\""
+        },
+        {
+          "line": 18,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "cache = Path(\"/tmp/adj_factors.json\")"
+        },
+        {
+          "line": 123,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "ds = Path(\"/home/lufanfeng/Project-Hermes-Stock/data/derived/datasets/final/dataset_stock_industry_current.json\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/scan_qfq_v2.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 9,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "CACHE_DIR = Path(\"/home/lufanfeng/.cache/stock_qfq\")"
+        },
+        {
+          "line": 13,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "ds = Path(\"/home/lufanfeng/Project-Hermes-Stock/data/derived/datasets/final/dataset_stock_industry_current.json\")"
+        },
+        {
+          "line": 211,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "reader = Reader.factory(market=\"std\", tdxdir=\"/mnt/c/new_tdx64\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/scan_surge_pullback_breakout.py",
+      "category": "historical_or_manual_script",
+      "hits": [
+        {
+          "line": 16,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "TDX_DIR = \"/mnt/c/new_tdx64\""
+        },
+        {
+          "line": 19,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "ds_path = Path(\"/home/lufanfeng/Project-Hermes-Stock/data/derived/datasets/final/dataset_stock_industry_current.json\")"
+        },
+        {
+          "line": 259,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "out_path = Path(\"/mnt/c/Users/Sky.Lu/Desktop/output/surge_pullback_breakout_scan.txt\")"
+        }
+      ]
+    },
+    {
+      "path": "scripts/sync_tdx_qfq_exports.py",
+      "category": "active_pipeline_script",
+      "hits": [
+        {
+          "line": 11,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "EXPORT_DIR = Path('/mnt/c/new_tdx64/T0002/export')"
+        }
+      ]
+    },
+    {
+      "path": "scripts/update_financial_ts.py",
+      "category": "active_pipeline_script",
+      "hits": [
+        {
+          "line": 43,
+          "kinds": [
+            "linux_home",
+            "tdx_literal"
+          ],
+          "text": "TDX_CW  = Path(os.environ.get(\"TDX_CW_DIR\", \"/home/lufanfeng/tdx_data/vipdoc/cw\"))"
+        },
+        {
+          "line": 54,
+          "kinds": [
+            "linux_home",
+            "venv_path"
+          ],
+          "text": "sys.path.insert(0, \"/home/lufanfeng/.venvs/moontdx-china-stock-data/lib/python3.12/site-packages\")"
+        }
+      ]
+    },
+    {
+      "path": "tests/test_audit_wyckoff_event_quality.py",
+      "category": "test",
+      "hits": [
+        {
+          "line": 14,
+          "kinds": [
+            "wsl_mount",
+            "tdx_literal"
+          ],
+          "text": "source = Path('/mnt/c/new_tdx64/T0002/export')"
+        }
+      ]
+    },
+    {
+      "path": "tests/test_backtest_ma25_rps_three_position_v1.py",
+      "category": "test",
+      "hits": [
+        {
+          "line": 6,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "sys.path.insert(0, \"/home/lufanfeng/Project-Hermes-Stock\")"
+        }
+      ]
+    },
+    {
+      "path": "tests/test_build_industry_relative_valuation_snapshot_script.py",
+      "category": "test",
+      "hits": [
+        {
+          "line": 39,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "return Path(\"/tmp/dataset_industry_valuation_current.json\")"
+        },
+        {
+          "line": 51,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "self.assertIn(\"/tmp/dataset_industry_valuation_current.json\", text)"
+        },
+        {
+          "line": 61,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "return Path(\"/tmp/current.json\")"
+        }
+      ]
+    },
+    {
+      "path": "tests/test_data_update_plan.py",
+      "category": "test",
+      "hits": [
+        {
+          "line": 83,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "\"/home/lufanfeng/Project-Hermes-Stock/scripts/build_industry_metric_snapshot.py\","
+        }
+      ]
+    },
+    {
+      "path": "tests/test_data_update_runner_progress.py",
+      "category": "test",
+      "hits": [
+        {
+          "line": 107,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "\"/home/lufanfeng/Project-Hermes-Stock/scripts/build_industry_metric_snapshot.py\","
+        }
+      ]
+    },
+    {
+      "path": "tests/test_industry_heatmap.py",
+      "category": "test",
+      "hits": [
+        {
+          "line": 110,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "mock.patch.object(heatmap, \"build_heatmap_cache_path\", return_value=Path(\"/tmp/industry_heatmap_cache.json\")),"
+        }
+      ]
+    },
+    {
+      "path": "tests/test_macd_backtest_cash_accounting.py",
+      "category": "test",
+      "hits": [
+        {
+          "line": 6,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "sys.path.insert(0, \"/home/lufanfeng/Project-Hermes-Stock\")"
+        }
+      ]
+    },
+    {
+      "path": "tests/test_research_pre_surge_confirmation_v1.py",
+      "category": "test",
+      "hits": [
+        {
+          "line": 145,
+          "kinds": [
+            "venv_path"
+          ],
+          "text": "[str(Path.home() / \".venvs/moontdx-china-stock-data/bin/python\"), str(SCRIPT_PATH), \"--help\"],"
+        }
+      ]
+    },
+    {
+      "path": "tests/test_stock_score_adjustment.py",
+      "category": "test",
+      "hits": [
+        {
+          "line": 578,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "\"/tmp/20260331.dat\": ("
+        },
+        {
+          "line": 593,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "\"/tmp/20251231.dat\": ("
+        },
+        {
+          "line": 608,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "\"/tmp/20250331.dat\": ("
+        },
+        {
+          "line": 633,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "(\"20260331\", \"/tmp/20260331.dat\"),"
+        },
+        {
+          "line": 634,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "(\"20251231\", \"/tmp/20251231.dat\"),"
+        },
+        {
+          "line": 635,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "(\"20250331\", \"/tmp/20250331.dat\"),"
+        }
+      ]
+    },
+    {
+      "path": "tests/test_swing_presentation.py",
+      "category": "test",
+      "hits": [
+        {
+          "line": 38,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "path=Path('/mnt/c/Users/Sky.Lu/Desktop/output/swing_main_states_v5_2026-10-30.csv')"
+        }
+      ]
+    },
+    {
+      "path": "tests/test_swing_structure.py",
+      "category": "test",
+      "hits": [
+        {
+          "line": 12,
+          "kinds": [
+            "wsl_mount",
+            "desktop_output",
+            "windows_user"
+          ],
+          "text": "RESEARCH = Path('/mnt/c/Users/Sky.Lu/Desktop/output/swing_main_states_v5_2026-10-30.csv')"
+        }
+      ]
+    },
+    {
+      "path": "tests/test_tdx_qfq_kline.py",
+      "category": "test",
+      "hits": [
+        {
+          "line": 8,
+          "kinds": [
+            "linux_home"
+          ],
+          "text": "sys.path.insert(0, \"/home/lufanfeng/Project-Hermes-Stock\")"
+        }
+      ]
+    },
+    {
+      "path": "tests/test_update_financial_ts_revisions.py",
+      "category": "test",
+      "hits": [
+        {
+          "line": 16,
+          "kinds": [
+            "tmp_path"
+          ],
+          "text": "fake_zip = Path(\"/tmp/gpcw20260930.zip\")"
+        }
+      ]
+    }
+  ]
+}

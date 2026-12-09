@@ -7,18 +7,17 @@ import math
 import os
 import re
 import tempfile
-import threading
 import uuid
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Mapping
 
+from app.platform_lock import exclusive_file_lock
+
 
 PLAN_SCHEMA_VERSION = "strategy-pool-plans-v1"
 SCOPE_STEP_ID = "__scope__"
-_STORE_LOCKS: dict[str, threading.RLock] = {}
-_STORE_LOCKS_GUARD = threading.Lock()
 
 
 def _condition(
@@ -156,31 +155,9 @@ class StrategyPoolStore:
 
     @contextmanager
     def _locked(self):
-        key = str(self.path.resolve())
-        with _STORE_LOCKS_GUARD:
-            thread_lock = _STORE_LOCKS.setdefault(key, threading.RLock())
-        with thread_lock:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            lock_path = self.path.with_suffix(self.path.suffix + ".lock")
-            with lock_path.open("a+b") as handle:
-                if os.name == "nt":
-                    import msvcrt
-                    if handle.tell() == 0:
-                        handle.write(b"\0")
-                        handle.flush()
-                    handle.seek(0)
-                    msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
-                else:
-                    import fcntl
-                    fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
-                try:
-                    yield
-                finally:
-                    if os.name == "nt":
-                        handle.seek(0)
-                        msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
-                    else:
-                        fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        lock_path = self.path.with_suffix(self.path.suffix + ".lock")
+        with exclusive_file_lock(lock_path):
+            yield
 
     def _read_unlocked(self) -> dict[str, Any]:
         if not self.path.exists():

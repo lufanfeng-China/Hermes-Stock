@@ -21,12 +21,12 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from app.config import TDX_QFQ_EXPORT_DIR
+from app.config import DERIVED_FINAL_DIR, TDX_QFQ_EXPORT_DIR, TONGDAXIN_DIR
 from app.tdx.qfq_kline import load_tdx_qfq_daily
 
-DEFAULT_TDX_DIR = "/home/lufanfeng/tdx_data"
+DEFAULT_TDX_DIR = TONGDAXIN_DIR
 DEFAULT_REFERENCE_SYMBOL = "601600"
-DEFAULT_FINAL_DIR = PROJECT_ROOT / "data" / "derived" / "datasets" / "final"
+DEFAULT_FINAL_DIR = DERIVED_FINAL_DIR
 RPS_DATASET_FILENAME = "dataset_stock_rps_history.parquet"
 RPS_COLUMNS = ["trading_day", "market", "symbol", "price_basis", "rps_20", "rps_50", "rps_120", "rps_250"]
 MIN_ELIGIBLE_UNIVERSE = 2

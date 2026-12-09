@@ -2,8 +2,9 @@
 import json
 import subprocess
 
-TONGDAXIN_PYTHON = "/home/lufanfeng/.venvs/moontdx-china-stock-data/bin/python"
-TONGDAXIN_DIR = "/mnt/c/new_tdx64"
+from app.config import TDX_INSTALL_DIR, TONGDAXIN_PYTHON
+
+TONGDAXIN_DIR = str(TDX_INSTALL_DIR)
 DEFAULT_SYMBOL = "601600"
 DEFAULT_HISTORY_LIMIT = 120
 

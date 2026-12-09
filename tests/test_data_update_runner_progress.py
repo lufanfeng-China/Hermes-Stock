@@ -98,12 +98,12 @@ class DataUpdateRunnerProgressTests(unittest.TestCase):
         self.assertTrue(result["steps"][2]["ok"])
 
     def test_industry_metric_snapshot_is_an_independent_data_update_command(self) -> None:
-        from app.pipeline.commands import _data_update_commands
+        from app.pipeline import commands as command_module
 
-        commands = dict(_data_update_commands(trading_day=None))
+        commands = dict(command_module._data_update_commands(trading_day=None))
 
         self.assertIn("build_industry_metric_snapshot", commands)
         self.assertEqual(
-            "/home/lufanfeng/Project-Hermes-Stock/scripts/build_industry_metric_snapshot.py",
+            str(command_module.PROJECT_ROOT / "scripts/build_industry_metric_snapshot.py"),
             commands["build_industry_metric_snapshot"][1],
         )

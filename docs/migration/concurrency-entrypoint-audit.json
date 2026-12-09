@@ -1,0 +1,357 @@
+{
+  "commit": "085be5ad85a08670e9f7fcb614322a7daf0f71a4",
+  "registered_actual_scripts": 25,
+  "scripts": [
+    {
+      "script": "build_all_a_equal_weight_index.py",
+      "has_main_guard": true,
+      "guards": [
+        {
+          "line": 57,
+          "test": "__name__ == '__main__'"
+        }
+      ],
+      "top_level_effects": [],
+      "has_main_function": true
+    },
+    {
+      "script": "build_concept_temperature.py",
+      "has_main_guard": true,
+      "guards": [
+        {
+          "line": 285,
+          "test": "__name__ == '__main__'"
+        }
+      ],
+      "top_level_effects": [
+        {
+          "line": 17,
+          "type": "ExprCall",
+          "value": "sys.path.insert(0, str(PROJECT_ROOT))"
+        }
+      ],
+      "has_main_function": true
+    },
+    {
+      "script": "build_financial_health_peer_snapshot.py",
+      "has_main_guard": true,
+      "guards": [
+        {
+          "line": 267,
+          "test": "__name__ == '__main__'"
+        }
+      ],
+      "top_level_effects": [],
+      "has_main_function": true
+    },
+    {
+      "script": "build_financial_sector_health_snapshot.py",
+      "has_main_guard": true,
+      "guards": [
+        {
+          "line": 422,
+          "test": "__name__ == '__main__'"
+        }
+      ],
+      "top_level_effects": [],
+      "has_main_function": false
+    },
+    {
+      "script": "build_financial_snapshot_from_warehouse.py",
+      "has_main_guard": true,
+      "guards": [
+        {
+          "line": 492,
+          "test": "__name__ == '__main__'"
+        }
+      ],
+      "top_level_effects": [],
+      "has_main_function": false
+    },
+    {
+      "script": "build_good_stock_financial_snapshot.py",
+      "has_main_guard": true,
+      "guards": [
+        {
+          "line": 172,
+          "test": "__name__ == '__main__'"
+        }
+      ],
+      "top_level_effects": [
+        {
+          "line": 16,
+          "type": "ExprCall",
+          "value": "sys.path.insert(0, str(ROOT))"
+        }
+      ],
+      "has_main_function": true
+    },
+    {
+      "script": "build_good_stock_undervaluation_current.py",
+      "has_main_guard": true,
+      "guards": [
+        {
+          "line": 109,
+          "test": "__name__ == '__main__'"
+        }
+      ],
+      "top_level_effects": [
+        {
+          "line": 14,
+          "type": "ExprCall",
+          "value": "sys.path.insert(0, str(ROOT))"
+        }
+      ],
+      "has_main_function": true
+    },
+    {
+      "script": "build_industry_metric_snapshot.py",
+      "has_main_guard": true,
+      "guards": [
+        {
+          "line": 241,
+          "test": "__name__ == '__main__'"
+        }
+      ],
+      "top_level_effects": [],
+      "has_main_function": true
+    },
+    {
+      "script": "build_industry_relative_valuation_snapshot.py",
+      "has_main_guard": true,
+      "guards": [
+        {
+          "line": 97,
+          "test": "__name__ == '__main__'"
+        }
+      ],
+      "top_level_effects": [],
+      "has_main_function": true
+    },
+    {
+      "script": "build_macd_signals.py",
+      "has_main_guard": true,
+      "guards": [
+        {
+          "line": 274,
+          "test": "__name__ == '__main__'"
+        }
+      ],
+      "top_level_effects": [],
+      "has_main_function": true
+    },
+    {
+      "script": "build_market_relative_strength.py",
+      "has_main_guard": true,
+      "guards": [
+        {
+          "line": 36,
+          "test": "__name__ == '__main__'"
+        }
+      ],
+      "top_level_effects": [
+        {
+          "line": 13,
+          "type": "ExprCall",
+          "value": "sys.path.insert(0, str(ROOT))"
+        }
+      ],
+      "has_main_function": true
+    },
+    {
+      "script": "build_stock_filter_fundamental_history.py",
+      "has_main_guard": true,
+      "guards": [
+        {
+          "line": 204,
+          "test": "__name__ == '__main__'"
+        }
+      ],
+      "top_level_effects": [
+        {
+          "line": 18,
+          "type": "ExprCall",
+          "value": "sys.path.insert(0, str(ROOT))"
+        }
+      ],
+      "has_main_function": true
+    },
+    {
+      "script": "build_stock_filter_market_snapshot.py",
+      "has_main_guard": true,
+      "guards": [
+        {
+          "line": 45,
+          "test": "__name__ == '__main__'"
+        }
+      ],
+      "top_level_effects": [
+        {
+          "line": 14,
+          "type": "ExprCall",
+          "value": "sys.path.insert(0, str(ROOT))"
+        }
+      ],
+      "has_main_function": true
+    },
+    {
+      "script": "build_stock_filter_pe_percentile_snapshot.py",
+      "has_main_guard": true,
+      "guards": [
+        {
+          "line": 167,
+          "test": "__name__ == '__main__'"
+        }
+      ],
+      "top_level_effects": [],
+      "has_main_function": true
+    },
+    {
+      "script": "build_stock_filter_qfq_daily.py",
+      "has_main_guard": true,
+      "guards": [
+        {
+          "line": 55,
+          "test": "__name__ == '__main__'"
+        }
+      ],
+      "top_level_effects": [],
+      "has_main_function": true
+    },
+    {
+      "script": "build_stock_filter_turnover_percentile_snapshot.py",
+      "has_main_guard": true,
+      "guards": [
+        {
+          "line": 96,
+          "test": "__name__ == '__main__'"
+        }
+      ],
+      "top_level_effects": [],
+      "has_main_function": true
+    },
+    {
+      "script": "build_strict_financial_health_snapshot.py",
+      "has_main_guard": true,
+      "guards": [
+        {
+          "line": 201,
+          "test": "__name__ == '__main__'"
+        }
+      ],
+      "top_level_effects": [],
+      "has_main_function": true
+    },
+    {
+      "script": "build_swing_snapshot.py",
+      "has_main_guard": true,
+      "guards": [
+        {
+          "line": 29,
+          "test": "__name__ == '__main__'"
+        }
+      ],
+      "top_level_effects": [],
+      "has_main_function": true
+    },
+    {
+      "script": "build_swing_state_runs.py",
+      "has_main_guard": true,
+      "guards": [
+        {
+          "line": 26,
+          "test": "__name__ == '__main__'"
+        }
+      ],
+      "top_level_effects": [],
+      "has_main_function": true
+    },
+    {
+      "script": "build_wyckoff_snapshot.py",
+      "has_main_guard": true,
+      "guards": [
+        {
+          "line": 38,
+          "test": "__name__ == '__main__'"
+        }
+      ],
+      "top_level_effects": [],
+      "has_main_function": true
+    },
+    {
+      "script": "parse_industry_dataset.py",
+      "has_main_guard": true,
+      "guards": [
+        {
+          "line": 66,
+          "test": "__name__ == '__main__'"
+        }
+      ],
+      "top_level_effects": [],
+      "has_main_function": true
+    },
+    {
+      "script": "refresh_rps_daily.py",
+      "has_main_guard": true,
+      "guards": [
+        {
+          "line": 385,
+          "test": "__name__ == '__main__'"
+        }
+      ],
+      "top_level_effects": [],
+      "has_main_function": true
+    },
+    {
+      "script": "sync_tdx_qfq_exports.py",
+      "has_main_guard": true,
+      "guards": [
+        {
+          "line": 62,
+          "test": "__name__ == '__main__'"
+        }
+      ],
+      "top_level_effects": [],
+      "has_main_function": true
+    },
+    {
+      "script": "update_financial_sector_external.py",
+      "has_main_guard": true,
+      "guards": [
+        {
+          "line": 519,
+          "test": "__name__ == '__main__'"
+        }
+      ],
+      "top_level_effects": [],
+      "has_main_function": true
+    },
+    {
+      "script": "update_financial_ts.py",
+      "has_main_guard": true,
+      "guards": [
+        {
+          "line": 748,
+          "test": "__name__ == '__main__'"
+        }
+      ],
+      "top_level_effects": [
+        {
+          "line": 53,
+          "type": "ExprCall",
+          "value": "sys.path.insert(0, str(PROJECT))"
+        },
+        {
+          "line": 54,
+          "type": "ExprCall",
+          "value": "sys.path.insert(0, '/home/lufanfeng/.venvs/moontdx-china-stock-data/lib/python3.12/site-packages')"
+        }
+      ],
+      "has_main_function": true
+    }
+  ],
+  "notes": {
+    "top_level_effects_exclude_assignments": "Assignments may still instantiate objects; manual review remains required.",
+    "spawn_relevant_script": "build_concept_temperature.py"
+  }
+}

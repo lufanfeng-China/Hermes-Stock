@@ -1,8 +1,7 @@
 """Watchlist persistence."""
 import json
-from pathlib import Path
+from app.config import WATCHLIST_PATH
 
-WATCHLIST_PATH = Path(__file__).resolve().parent.parent.parent / "data" / "derived" / "watchlist.json"
 
 def _load_watchlist() -> dict:
     """Load watchlist, return {'stocks': [...]}."""

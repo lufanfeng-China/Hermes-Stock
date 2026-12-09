@@ -1,0 +1,84 @@
+{
+  "step": 10,
+  "target": {
+    "os": "Windows 11",
+    "architecture": "x86_64-pc-windows-msvc",
+    "python": "3.12"
+  },
+  "uv": {
+    "version": "0.11.7",
+    "host": "x86_64-unknown-linux-gnu",
+    "cache_dir": "/home/lufanfeng/.cache/uv",
+    "index_environment_variable_names": [],
+    "default_index": "https://pypi.org/simple"
+  },
+  "cache_observation": {
+    "numpy_2_4_4": [
+      "cp311-cp311-manylinux_2_27_x86_64",
+      "cp311-cp311-manylinux_2_28_x86_64",
+      "cp312-cp312-manylinux_2_27_x86_64",
+      "cp312-cp312-manylinux_2_28_x86_64"
+    ],
+    "pandas_3_0_2": [
+      "cp311-cp311-manylinux_2_24_x86_64",
+      "cp311-cp311-manylinux_2_28_x86_64",
+      "cp312-cp312-manylinux_2_24_x86_64",
+      "cp312-cp312-manylinux_2_28_x86_64"
+    ],
+    "windows_exact_wheels_cached": false,
+    "conclusion": "The old uv cache contains Linux artifacts only and cannot be copied to Windows."
+  },
+  "pypi_simple_index_exact_wheels": {
+    "numpy_2_4_4": "numpy-2.4.4-cp312-cp312-win_amd64.whl",
+    "pandas_3_0_2": "pandas-3.0.2-cp312-cp312-win_amd64.whl",
+    "pyarrow_24_0_0": "pyarrow-24.0.0-cp312-cp312-win_amd64.whl"
+  },
+  "dry_run": {
+    "options": [
+      "--dry-run",
+      "--no-cache",
+      "--no-config",
+      "--python-version=3.12",
+      "--python-platform=x86_64-pc-windows-msvc",
+      "--only-binary=:all:"
+    ],
+    "exact_current": {
+      "result": "resolved",
+      "package_count": 47,
+      "numpy": "2.4.4",
+      "pandas": "3.0.2",
+      "pyarrow": "24.0.0"
+    },
+    "newer_candidate": {
+      "result": "resolved",
+      "package_count": 47,
+      "numpy": "2.5.5",
+      "pandas": "3.1.2",
+      "pyarrow": "24.0.0"
+    }
+  },
+  "download_proof": {
+    "isolated_temporary_target": true,
+    "no_cache": true,
+    "no_deps": true,
+    "numpy_2_4_4_tag": "cp312-cp312-win_amd64",
+    "pandas_3_0_2_tag": "cp312-cp312-win_amd64",
+    "pyarrow_24_0_0_tag": "cp312-cp312-win_amd64",
+    "pyd_files": 85,
+    "dll_files": 15,
+    "temporary_target_removed": true
+  },
+  "production_changes": {
+    "production_venv_modified": false,
+    "project_implementation_modified": false,
+    "project_data_modified": false,
+    "dependency_manifest_created": false
+  },
+  "recommendation": {
+    "numpy": "2.4.4",
+    "pandas": "3.0.2",
+    "reason": "Preserve the currently validated data-library versions; do not combine package upgrades with OS migration.",
+    "user_approval_status": "approved",
+    "requires_user_approval_before_manifest": false
+  }
+}

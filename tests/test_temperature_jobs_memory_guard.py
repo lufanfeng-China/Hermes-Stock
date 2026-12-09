@@ -34,6 +34,51 @@ def test_jobs_never_exceed_cpu_or_window_caps():
         assert builder.default_jobs(2, frames_mb=100) == 2
 
 
+def test_windows_resolves_auto_and_explicit_parallel_jobs_to_one():
+    builder = _builder()
+
+    auto_jobs, auto_notice = builder.resolve_jobs(0, 5, frames_mb=600, platform_name="nt")
+    explicit_jobs, explicit_notice = builder.resolve_jobs(4, 5, frames_mb=600, platform_name="nt")
+
+    assert auto_jobs == 1
+    assert explicit_jobs == 1
+    assert "Windows" in auto_notice
+    assert "Windows" in explicit_notice
+    assert "jobs=4" in explicit_notice
+
+
+def test_windows_build_path_never_requests_fork_and_announces_clamp(capsys):
+    builder = _builder()
+
+    def fake_payload(window, *args, **kwargs):
+        return {"window": window}
+
+    with patch.object(builder, "_window_payload", side_effect=fake_payload), \
+         patch.object(builder.multiprocessing, "get_context", side_effect=AssertionError("fork must not be requested")):
+        built = builder.build_windows(
+            (3, 5), [], {}, None, 3, jobs=4, platform_name="nt"
+        )
+
+    assert sorted(built) == ["3", "5"]
+    output = capsys.readouterr().out
+    assert "Windows" in output
+    assert "jobs=4" in output
+    assert "jobs=1" in output
+
+
+def test_posix_job_resolution_preserves_explicit_and_memory_based_parallelism():
+    builder = _builder()
+
+    explicit, explicit_notice = builder.resolve_jobs(3, 5, frames_mb=600, platform_name="posix")
+    with patch.object(builder, "_available_memory_mb", return_value=64_000):
+        automatic, automatic_notice = builder.resolve_jobs(0, 2, frames_mb=100, platform_name="posix")
+
+    assert explicit == 3
+    assert automatic == 2
+    assert explicit_notice is None
+    assert automatic_notice is None
+
+
 def test_two_parallel_temperature_builds_are_limited_to_two_window_processes():
     unit = [("build_concept_temperature", ["python", "build_concept_temperature.py"]),
             ("build_industry_temperature", ["python", "build_concept_temperature.py", "--scope", "industry"])]

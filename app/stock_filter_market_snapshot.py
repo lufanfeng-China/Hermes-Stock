@@ -9,7 +9,7 @@ from typing import Any, Callable
 import pandas as pd
 import numpy as np
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+from app.config import DATA_DIR
 BASIC_MARKET_FIELDS = (
     "volume_ratio_5", "volume_ma50_ratio", "volume_current", "volume_ma50",
     "volume_ma50_ratio_status", "volume_ma50_ratio_window",
@@ -475,7 +475,7 @@ PRICE_PERCENTILE_MIN_SAMPLES = 60
 #   4 年 ×1.25、3 年 ×5/3、2 年 ×2.5、1 年 ×5
 EPS_YEARS = ("2021A", "2022A", "2023A", "2024A", "2025A")
 EPS_ANNUALISATION = {5: 1.0, 4: 1.25, 3: 5 / 3, 2: 2.5, 1: 5.0}
-FINANCIAL_TS_DIR = PROJECT_ROOT / "data" / "derived" / "financial_ts" / "by_quarter"
+FINANCIAL_TS_DIR = DATA_DIR / "derived" / "financial_ts" / "by_quarter"
 EPS_RATIO_FIELDS = ("eps_ratio_5y", "eps_ratio_5y_years", "eps_ratio_5y_factor",
                     "eps_ratio_5y_eps_sum", "eps_ratio_5y_price")
 

@@ -6,8 +6,9 @@ from typing import Any
 
 import pandas as pd
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_WAREHOUSE_DIR = PROJECT_ROOT / "data" / "derived" / "financial_ts" / "by_quarter"
+from app.config import DATA_DIR
+
+DEFAULT_WAREHOUSE_DIR = DATA_DIR / "derived" / "financial_ts" / "by_quarter"
 
 
 def _period_order(period: str) -> tuple[int, int]:

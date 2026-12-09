@@ -12,6 +12,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from app.config import DERIVED_FINAL_DIR, TDX_HQ_CACHE_DIR  # noqa: E402
 from app.tdx.parsers import (  # noqa: E402
     DEFAULT_INDUSTRY_SOURCE_FILE,
     INDUSTRY_CURRENT_DATASET,
@@ -28,10 +29,10 @@ from app.tdx.parsers import (  # noqa: E402
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument("--trading-day", default=today_trading_day())
-    parser.add_argument("--tdxhy-path", default="/home/lufanfeng/tdx_data/T0002/hq_cache/tdxhy.cfg")
-    parser.add_argument("--tdxzs3-path", default="/home/lufanfeng/tdx_data/T0002/hq_cache/tdxzs3.cfg")
-    parser.add_argument("--tdxzs-path", default="/home/lufanfeng/tdx_data/T0002/hq_cache/tdxzs.cfg")
-    parser.add_argument("--output-dir", default="data/derived/datasets/final")
+    parser.add_argument("--tdxhy-path", default=str(TDX_HQ_CACHE_DIR / "tdxhy.cfg"))
+    parser.add_argument("--tdxzs3-path", default=str(TDX_HQ_CACHE_DIR / "tdxzs3.cfg"))
+    parser.add_argument("--tdxzs-path", default=str(TDX_HQ_CACHE_DIR / "tdxzs.cfg"))
+    parser.add_argument("--output-dir", default=str(DERIVED_FINAL_DIR))
     parser.add_argument("--generated-at", default=None)
     parser.add_argument("--data-cutoff-time", default=None)
     return parser.parse_args()
@@ -51,7 +52,11 @@ def main() -> int:
         trading_day=args.trading_day,
         generated_at=generated_at,
         data_cutoff_time=data_cutoff_time,
-        source_file=DEFAULT_INDUSTRY_SOURCE_FILE if str(args.tdxhy_path).startswith("/home/lufanfeng/tdx_data/") else str(args.tdxhy_path),
+        source_file=(
+            DEFAULT_INDUSTRY_SOURCE_FILE
+            if Path(args.tdxhy_path) == TDX_HQ_CACHE_DIR / "tdxhy.cfg"
+            else str(args.tdxhy_path)
+        ),
     )
 
     output_dir = Path(args.output_dir)

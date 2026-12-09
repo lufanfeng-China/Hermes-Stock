@@ -1,9 +1,11 @@
 import sys
 import unittest
+from pathlib import Path
 
 import pandas as pd
 
-sys.path.insert(0, "/home/lufanfeng/Project-Hermes-Stock")
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 from scripts.backtest_ma25_rps_three_position_csi300_v1 import (
     build_signal_features,
     select_candidates,

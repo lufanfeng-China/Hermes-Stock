@@ -10,13 +10,11 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from app.config import DATA_DIR, PROJECT_ROOT, TONGDAXIN_DIR, TONGDAXIN_PYTHON
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_DATASET_DIR = PROJECT_ROOT / "data" / "derived" / "datasets" / "final"
+DEFAULT_DATASET_DIR = DATA_DIR / "derived" / "datasets" / "final"
 DEFAULT_INDUSTRY_DATASET = DEFAULT_DATASET_DIR / "dataset_stock_industry_current.json"
-DEFAULT_HEATMAP_CACHE_DIR = PROJECT_ROOT / "data" / "derived" / "cache"
-TONGDAXIN_PYTHON = "/home/lufanfeng/.venvs/moontdx-china-stock-data/bin/python"
-TONGDAXIN_DIR = "/home/lufanfeng/tdx_data"
+DEFAULT_HEATMAP_CACHE_DIR = DATA_DIR / "derived" / "cache"
 DEFAULT_INDUSTRY_LIMIT: int | None = None
 DEFAULT_LOOKBACK_SESSIONS = 40
 
@@ -435,7 +433,9 @@ def industry_heatmap_response(
             "lookback_sessions": len(trading_days),
             "color_scale_pct": {"min": -5.0, "mid": 0.0, "max": 5.0},
             "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
-            "source_dataset": str(DEFAULT_INDUSTRY_DATASET.relative_to(PROJECT_ROOT)),
+            "source_dataset": str(
+                Path("data") / DEFAULT_INDUSTRY_DATASET.relative_to(DATA_DIR)
+            ),
             "source_data": "Tongdaxin local daily bars via mootdx subprocess",
             "cache": {
                 "status": "refresh_miss" if refresh_cache else "miss",

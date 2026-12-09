@@ -8,6 +8,7 @@ from typing import Any
 
 import pandas as pd
 
+from app.config import DERIVED_FINAL_DIR
 from app.relative_valuation.data_loader import load_industry_valuation_snapshot
 from app.relative_valuation.history import FINANCIAL_TS_DIR, _load_daily_series
 from .diagnosis import classify_quality_margin_quadrant
@@ -20,10 +21,9 @@ from .own_valuation_history import (
 )
 from .valuation_gate import evaluate_margin_evidence
 
-ROOT = Path(__file__).resolve().parents[2]
-STRICT_SNAPSHOT = ROOT / "data" / "derived" / "datasets" / "final" / "good_stock_financial_current.json"
-CURRENT_DIAGNOSIS_SNAPSHOT = ROOT / "data" / "derived" / "datasets" / "final" / "good_stock_undervaluation_current.json"
-PRICE_PERCENTILE_SNAPSHOT = ROOT / "data" / "derived" / "datasets" / "final" / "dataset_price_percentile_5y.json"
+STRICT_SNAPSHOT = DERIVED_FINAL_DIR / "good_stock_financial_current.json"
+CURRENT_DIAGNOSIS_SNAPSHOT = DERIVED_FINAL_DIR / "good_stock_undervaluation_current.json"
+PRICE_PERCENTILE_SNAPSHOT = DERIVED_FINAL_DIR / "dataset_price_percentile_5y.json"
 
 
 def _file_fingerprint(path: Path) -> tuple:

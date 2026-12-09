@@ -22,13 +22,14 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from app.config import DATA_DIR, TDX_INSTALL_DIR
 from app.relative_valuation.pe_percentile_snapshot import compute_for_stock, load_disclosures_bulk
 
-FINAL = ROOT / "data/derived/datasets/final"
+FINAL = DATA_DIR / "derived/datasets/final"
 MARKET_METRICS = FINAL / "stock_filter_market_metrics_current.json"
 DEFAULT_OUTPUT = FINAL / "stock_filter_pe_percentile_current.json"
-WAREHOUSE = ROOT / "data/derived/financial_ts/by_quarter"
-TDX_DIR = Path("/mnt/c/new_tdx64")
+WAREHOUSE = DATA_DIR / "derived/financial_ts/by_quarter"
+TDX_DIR = TDX_INSTALL_DIR
 _RECORD = struct.Struct("<IIIIIfII")
 
 

@@ -6,12 +6,14 @@ from functools import lru_cache
 from pathlib import Path
 import pandas as pd
 
+from app.config import DERIVED_FINAL_DIR
+
 PRICE_BASIS = "tdx_export_qfq"
 BENCHMARK_METHOD = "all_a_daily_equal_weight_rps_universe"
 WINDOWS = (5, 20, 50, 120, 250)
 MRS_WEIGHTS = {20: .4, 50: .3, 120: .2, 250: .1}
 MIN_ANTIFALL_DAYS = 5
-FINAL = Path(__file__).resolve().parent.parent / "data" / "derived" / "datasets" / "final"
+FINAL = DERIVED_FINAL_DIR
 CURRENT_SNAPSHOT = FINAL / "market_relative_strength_current.json"
 
 def mrs_label(score: float | None) -> str:

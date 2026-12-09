@@ -5,6 +5,7 @@ from bisect import bisect_right
 from functools import lru_cache
 from pathlib import Path
 
+from app.config import DATA_DIR
 from .data_loader import (
     compute_market_cap_yi,
     normalize_amount_to_yi,
@@ -14,8 +15,7 @@ from .data_loader import (
 )
 from .industry_snapshot import build_industry_day_snapshot
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-FINANCIAL_TS_DIR = PROJECT_ROOT / "data" / "derived" / "financial_ts" / "by_quarter"
+FINANCIAL_TS_DIR = DATA_DIR / "derived" / "financial_ts" / "by_quarter"
 
 
 def period_to_trading_day(period: str) -> str:
