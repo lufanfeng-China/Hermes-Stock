@@ -1,6 +1,7 @@
 """Cross-platform subprocess execution with concurrent pipe draining."""
 from __future__ import annotations
 
+import os
 import queue
 import subprocess
 import threading
@@ -24,10 +25,12 @@ def run_process(
     lines with their line endings removed.
     """
     args = [str(part) for part in command]
+    process_env = dict(os.environ if env is None else env)
+    process_env.setdefault("PYTHONIOENCODING", "utf-8")
     process = subprocess.Popen(
         args,
         cwd=str(cwd) if cwd is not None else None,
-        env=dict(env) if env is not None else None,
+        env=process_env,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,

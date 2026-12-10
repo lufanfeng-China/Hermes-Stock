@@ -1,5 +1,6 @@
 """Daily publication of reusable point-in-time stock-filter snapshots."""
 import json
+import os
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -91,10 +92,18 @@ def test_on_demand_builder_adopts_only_its_own_lock(tmp_path):
         with pytest.raises(ValueError, match='snapshot is building'):
             stock_filter._historical_universe('2026-11-13')
     command = spawned.call_args.args[0]
+    options = spawned.call_args.kwargs
     assert command[-1] == '--adopt-lock'
-    assert spawned.call_args.kwargs['start_new_session'] is True
-    assert 'creationflags' not in spawned.call_args.kwargs
-    assert spawned.call_args.kwargs['stdout'].closed
+    if os.name == 'nt':
+        assert 'start_new_session' not in options
+        assert options['creationflags'] == (
+            getattr(stock_filter.subprocess, 'DETACHED_PROCESS', 0x00000008)
+            | getattr(stock_filter.subprocess, 'CREATE_NEW_PROCESS_GROUP', 0x00000200)
+        )
+    else:
+        assert options['start_new_session'] is True
+        assert 'creationflags' not in options
+    assert options['stdout'].closed
     assert (tmp_path / '2026-11-13.building').exists()
 
 
