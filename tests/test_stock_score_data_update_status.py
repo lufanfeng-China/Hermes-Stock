@@ -166,6 +166,11 @@ class StockScoreDataUpdateStatusContractTests(unittest.TestCase):
         )
         valuation_command = dict(commands)["build_industry_relative_valuation_snapshot"]
         self.assertIn("--reuse-existing-complete", valuation_command)
-        self.assertTrue(
-            valuation_command[1].endswith("scripts/build_industry_relative_valuation_snapshot.py")
+        self.assertEqual(
+            (
+                pipeline_commands.PROJECT_ROOT
+                / "scripts"
+                / "build_industry_relative_valuation_snapshot.py"
+            ).resolve(),
+            Path(valuation_command[1]).resolve(),
         )
