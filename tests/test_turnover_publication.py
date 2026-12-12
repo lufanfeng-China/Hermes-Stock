@@ -27,7 +27,7 @@ def test_main_publishes_current_json_and_contemporaneous_daily_parquet(tmp_path,
     monkeypatch.setattr(publication, 'RPS', final / 'rps.parquet')
     monkeypatch.setattr(publication, 'OUTPUT', final / 'current.json')
     publication.main()
-    current = json.loads((final / 'current.json').read_text())
+    current = json.loads((final / 'current.json').read_text(encoding='utf-8'))
     history = pd.read_parquet(final / current['daily_audit_file'])
     assert current['schema_version'].endswith('v2')
     assert current['stocks']['sz:000001']['turnover_percentile_1y'] == 100.0

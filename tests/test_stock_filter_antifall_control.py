@@ -15,7 +15,7 @@ class Inputs(HTMLParser):
 
 class AntiFallControlTests(unittest.TestCase):
     def test_total_excess_range_is_below_win_rate_and_allows_negative_values(self):
-        html = (ROOT / 'web/stock-filter.html').read_text()
+        html = (ROOT / 'web/stock-filter.html').read_text(encoding='utf-8')
         parser = Inputs()
         parser.feed(html)
         for suffix in ('min', 'max'):

@@ -433,9 +433,9 @@ def industry_heatmap_response(
             "lookback_sessions": len(trading_days),
             "color_scale_pct": {"min": -5.0, "mid": 0.0, "max": 5.0},
             "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
-            "source_dataset": str(
+            "source_dataset": (
                 Path("data") / DEFAULT_INDUSTRY_DATASET.relative_to(DATA_DIR)
-            ),
+            ).as_posix(),
             "source_data": "Tongdaxin local daily bars via mootdx subprocess",
             "cache": {
                 "status": "refresh_miss" if refresh_cache else "miss",

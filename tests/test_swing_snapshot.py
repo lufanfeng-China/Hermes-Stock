@@ -32,7 +32,7 @@ def test_build_sample_prefix_isolation_stale_and_immutable(tmp_path: Path):
         assert payload['stocks']['sh:600001']['state'] is None
         assert payload['stocks']['sh:600001']['status']=='stale_qfq'
         assert payload['stocks']['sh:600000']['last_bar_date']=='2026-10-30'
-        published=json.loads((output/'swing_structure_v8/2026-10-30.json').read_text())
+        published=json.loads((output/'swing_structure_v8/2026-10-30.json').read_text(encoding='utf-8'))
         assert published==payload
         assert swing_snapshot.build_snapshot(export,output,sync_manifest=source,limit=2)==payload
         with pytest.raises(ValueError,match='roll'):

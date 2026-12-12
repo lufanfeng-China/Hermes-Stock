@@ -13,13 +13,13 @@ RETIRED={'update_company_pledge','update_related_transactions'}
 class ExternalGovernanceRetirementTests(unittest.TestCase):
     def test_analysis_page_and_report_no_longer_expose_overlay(self):
         for name in ['web/stock-analysis.html','web/stock-analysis.js','app/financial/reports.py']:
-            text=(ROOT/name).read_text()
+            text=(ROOT/name).read_text(encoding='utf-8')
             for token in ['governance-risk','governance_risk','renderGovernanceRisk','治理调整','大股东质押风险','关联销售依赖风险']:
                 with self.subTest(file=name,token=token):self.assertNotIn(token,text)
 
     def test_update_surface_has_no_retired_registry_or_metadata(self):
         for name in ['app/handler.py','app/pipeline/commands.py','app/pipeline/runner.py','web/data-update.html']:
-            text=(ROOT/name).read_text()
+            text=(ROOT/name).read_text(encoding='utf-8')
             for token in ['company_pledge','related_transactions','external_risk','pledge-date','related-date','_manual_data_update_commands']:
                 with self.subTest(file=name,token=token):self.assertNotIn(token,text)
 

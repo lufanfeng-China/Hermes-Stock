@@ -1,5 +1,6 @@
 import contextlib
 import io
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -8,6 +9,8 @@ from unittest import mock
 class BuildIndustryRelativeValuationSnapshotScriptTests(unittest.TestCase):
     def test_main_prints_progress_and_member_valuation_summary(self) -> None:
         from scripts import build_industry_relative_valuation_snapshot as script
+
+        expected_output = Path(tempfile.gettempdir()) / "dataset_industry_valuation_current.json"
 
         def fake_write(*, progress_callback=None, reuse_existing_complete=False, continue_on_error=True):
             self.assertFalse(reuse_existing_complete)
@@ -36,7 +39,7 @@ class BuildIndustryRelativeValuationSnapshotScriptTests(unittest.TestCase):
                 "skipped_count": 0,
                 "total_member_valuation_rows": 104,
             })
-            return Path("/tmp/dataset_industry_valuation_current.json")
+            return expected_output
 
         output = io.StringIO()
         with mock.patch.object(script, "write_current_industry_snapshots", side_effect=fake_write):
@@ -48,7 +51,7 @@ class BuildIndustryRelativeValuationSnapshotScriptTests(unittest.TestCase):
         self.assertIn("[1/1] 消费电子", text)
         self.assertIn("member_valuation_rows=104", text)
         self.assertIn("完成：成功 1/1，跳过 0，失败 0，同业估值行 104", text)
-        self.assertIn("/tmp/dataset_industry_valuation_current.json", text)
+        self.assertIn(str(expected_output), text)
 
     def test_main_allows_reusing_existing_complete_industries(self) -> None:
         from scripts import build_industry_relative_valuation_snapshot as script

@@ -106,7 +106,13 @@ def test_short_history_result_labels_use_historical_percentile_without_changing_
         missingPe: valuationCell({...pe, pe_percentile_5y: null})
       }));
     """
-    completed = subprocess.run(['node', '-e', probe, str(script)], check=True, capture_output=True, text=True)
+    completed = subprocess.run(
+        ['node', '-e', probe, str(script)],
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding='utf-8',
+    )
     rows = json.loads(completed.stdout)
     assert '>历史分位 86.3%</span>' in rows['shortPrice']
     assert '>历史分位 70.1%</span>' in rows['shortPe']

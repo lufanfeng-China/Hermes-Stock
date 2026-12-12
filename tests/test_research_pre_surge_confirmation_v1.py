@@ -1,6 +1,8 @@
 import importlib.util
 from pathlib import Path
 import subprocess
+import sys
+import tempfile
 import unittest
 
 import numpy as np
@@ -141,13 +143,15 @@ class PreSurgeConfirmationResearchTests(unittest.TestCase):
         self.assertFalse(row["is_surge_30pct"])
 
     def test_script_runs_directly_from_outside_project(self) -> None:
-        result = subprocess.run(
-            [str(Path.home() / ".venvs/moontdx-china-stock-data/bin/python"), str(SCRIPT_PATH), "--help"],
-            cwd="/tmp",
-            text=True,
-            capture_output=True,
-            check=False,
-        )
+        with tempfile.TemporaryDirectory() as outside_project:
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT_PATH), "--help"],
+                cwd=outside_project,
+                text=True,
+                encoding="utf-8",
+                capture_output=True,
+                check=False,
+            )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("no-lookahead", result.stdout)
 

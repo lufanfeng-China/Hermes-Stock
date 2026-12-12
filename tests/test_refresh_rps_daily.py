@@ -51,12 +51,15 @@ class RefreshRpsDailyTests(unittest.TestCase):
         )
 
     def test_daily_pipeline_uses_single_rps_refresh_command(self) -> None:
-        from app.pipeline.commands import _data_update_commands
+        from app.pipeline.commands import PROJECT_ROOT, _data_update_commands
         commands = dict(_data_update_commands(trading_day=None))
         self.assertIn("refresh_rps_daily", commands)
         self.assertNotIn("build_rps_history", commands)
         self.assertNotIn("update_rps_current", commands)
-        self.assertTrue(commands["refresh_rps_daily"][1].endswith("scripts/refresh_rps_daily.py"))
+        self.assertEqual(
+            (PROJECT_ROOT / "scripts" / "refresh_rps_daily.py").resolve(),
+            Path(commands["refresh_rps_daily"][1]).resolve(),
+        )
 
 
 if __name__ == "__main__":

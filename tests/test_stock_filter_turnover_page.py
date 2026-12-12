@@ -74,7 +74,13 @@ class StockFilterTurnoverPageTest(unittest.TestCase):
         esc = "function esc(value) { return String(value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\"/g,'&quot;'); }"
         fixed = "function fixed(value, digits) { return Number(value).toFixed(digits); }"
         script = esc + fixed + source[start:end] + "\nconsole.log(JSON.stringify([turnoverCell({market:'sh',symbol:'600000',stock_name:'浦发银行',turnover_percentile_1y: 0, turnover_percentile_1y_current_turnover: 2.13, turnover_percentile_1y_sample_count: 201, turnover_percentile_1y_as_of: '2026-11-13', turnover_percentile_1y_window_start: '2025-11-13', turnover_percentile_1y_current_shares_source: 'report_proxy', turnover_percentile_1y_report_period: '2026Q3', turnover_percentile_1y_report_announce: '2026-10-30', turnover_percentile_1y_report_fallback_count: 4}, '2026-11-13'), turnoverCell({turnover_percentile_1y: null, turnover_percentile_1y_status: 'insufficient_history'}, '2026-11-13'), turnoverCell({}, '2026-11-13'), turnoverCell({turnover_percentile_1y: 42, turnover_percentile_1y_status: '<bad>'}, '2026-11-13'), turnoverCell({market:'sh',symbol:'600000',turnover_percentile_1y: 19, turnover_percentile_1y_sample_count: 119}, '2026-11-13')]));"
-        proc = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True)
+        proc = subprocess.run(
+            ["node", "-e", script],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=True,
+        )
         valid, unknown, absent, escaped, short = json.loads(proc.stdout)
         for token in ("<button", "data-turnover-trend", 'data-market="sh"', 'data-symbol="600000"', 'data-date="2026-11-13"', "0.0%", "2.13%", "201", "2026-11-13", "2025-11-13", "财报代理", "2026Q3", "2026-10-30", "4", "7日截尾均值"):
             self.assertIn(token, valid)
@@ -100,7 +106,9 @@ class StockFilterTurnoverPageTest(unittest.TestCase):
         start = source.index('  function turnoverTrendChart(')
         end = source.index('\n  function ', start + 3)
         script = source[start:end] + "\nconsole.log(JSON.stringify(turnoverTrendChart([{date:'2025-11-14',percentile:10,trimmed_average_pct:1,sample_count:130},{date:'2026-03-01',percentile:null,trimmed_average_pct:null,sample_count:0},{date:'2026-11-13',percentile:90,trimmed_average_pct:3,sample_count:190},{date:'2026-11-14',percentile:40,sample_count:190}], '2026-11-13')));"
-        chart = json.loads(subprocess.run(['node', '-e', script], capture_output=True, text=True, check=True).stdout)
+        chart = json.loads(subprocess.run(
+            ['node', '-e', script], capture_output=True, text=True, encoding='utf-8', check=True
+        ).stdout)
         self.assertIn('2025-11-13', chart)
         self.assertIn('2026-11-13', chart)
         self.assertNotIn('2026-11-14', chart)
@@ -114,7 +122,9 @@ class StockFilterTurnoverPageTest(unittest.TestCase):
         start = source.index('  function turnoverTrendChart(')
         end = source.index('\n  function ', start + 3)
         script = source[start:end] + "\nconsole.log(JSON.stringify(turnoverTrendChart([{date:'2025-11-12',percentile:99,sample_count:200},{date:'2025-11-13',percentile:12,sample_count:120},{date:'2026-01-01',percentile:20,sample_count:130},{date:'2026-02-01',percentile:25,sample_count:119},{date:'2026-04-01',percentile:30,sample_count:130},{date:'2026-05-01',percentile:40,sample_count:140},{date:'2026-06-01',percentile:null,sample_count:150}], '2026-11-13')));"
-        chart = json.loads(subprocess.run(['node', '-e', script], capture_output=True, text=True, check=True).stdout)
+        chart = json.loads(subprocess.run(
+            ['node', '-e', script], capture_output=True, text=True, encoding='utf-8', check=True
+        ).stdout)
         self.assertEqual(chart.count('<path '), 2)
         self.assertEqual(chart.count('data-turnover-point'), 4)
         self.assertNotIn('2025-11-12', chart)
@@ -146,7 +156,13 @@ class StockFilterTurnoverPageTest(unittest.TestCase):
                   "var sort = {selectedOptions: [{dataset: {order: 'desc'}}]}; "
                   "var multi = {}; " + method +
                   "\nconsole.log(requestParams(2).toString());")
-        query = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout
+        query = subprocess.run(
+            ["node", "-e", script],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=True,
+        ).stdout
         for part in ("turnover_percentile_1y_min=12.5", "turnover_percentile_1y_max=80",
                      "as_of_date=2026-11-13", "order=desc", "page=2"):
             self.assertIn(part, query)

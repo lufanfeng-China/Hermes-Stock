@@ -63,7 +63,7 @@ class TaskEtaTests(unittest.TestCase):
             self.assertTrue(record_success_duration('x', '2026-10-30 10:00:00',
                                                     '2026-10-30 10:04:00', path=path))
             self.assertEqual({'x': [240]}, load_duration_history(path))
-            self.assertEqual([240], json.loads(path.read_text())['x'])
+            self.assertEqual([240], json.loads(path.read_text(encoding='utf-8'))['x'])
 
     def test_completed_step_records_duration_before_running_state_is_replaced(self):
         from app.pipeline import runner
@@ -92,7 +92,7 @@ class TaskEtaTests(unittest.TestCase):
             handler.StockDashboardHandler.handle_data_update_plan(request)
         _, payload = request.respond_json.call_args.args
         self.assertTrue(all('estimated_completion' in task for task in payload['tasks']))
-        page = (Path(__file__).resolve().parents[1] / 'web' / 'data-update.html').read_text()
+        page = (Path(__file__).resolve().parents[1] / 'web' / 'data-update.html').read_text(encoding='utf-8')
         self.assertIn('t.estimated_completion', page)
         self.assertIn('预计完成', page)
 

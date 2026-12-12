@@ -24,7 +24,13 @@ const context={{stock,document,console,window:{{}},KlineChart:class{{}},fetch:()
 vm.createContext(context);vm.runInContext({json.dumps(script)},context);
 vm.runInContext('renderTable([stock])',context);console.log(tbody.innerHTML);
 """
-    proc = subprocess.run(['node', '-e', harness], cwd=ROOT, text=True, capture_output=True)
+    proc = subprocess.run(
+        ['node', '-e', harness],
+        cwd=ROOT,
+        text=True,
+        encoding='utf-8',
+        capture_output=True,
+    )
     if proc.returncode:
         raise AssertionError(proc.stderr)
     return proc.stdout

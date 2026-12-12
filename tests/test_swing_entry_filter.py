@@ -63,11 +63,11 @@ def _write(tmp_path, day='2026-10-30', historical=False):
     if historical:
         (tmp_path/'swing_structure_v8').mkdir(exist_ok=True)
         (tmp_path/'swing_state_runs_v5').mkdir(exist_ok=True)
-        (tmp_path/'swing_structure_v8'/f'{day}.json').write_text(json.dumps(swing,ensure_ascii=False))
-        (tmp_path/'swing_state_runs_v5'/f'{day}.json').write_text(json.dumps(runs,ensure_ascii=False))
+        (tmp_path/'swing_structure_v8'/f'{day}.json').write_text(json.dumps(swing,ensure_ascii=False), encoding='utf-8')
+        (tmp_path/'swing_state_runs_v5'/f'{day}.json').write_text(json.dumps(runs,ensure_ascii=False), encoding='utf-8')
     else:
-        (tmp_path/'swing_structure_v8_current.json').write_text(json.dumps(swing,ensure_ascii=False))
-        (tmp_path/'swing_state_runs_v5_current.json').write_text(json.dumps(runs,ensure_ascii=False))
+        (tmp_path/'swing_structure_v8_current.json').write_text(json.dumps(swing,ensure_ascii=False), encoding='utf-8')
+        (tmp_path/'swing_state_runs_v5_current.json').write_text(json.dumps(runs,ensure_ascii=False), encoding='utf-8')
     return runs
 
 
@@ -75,7 +75,7 @@ def test_entry_filter_uses_full_pool_before_pagination_and_displays_evidence(tmp
     runs = _write(tmp_path)
     for i in range(55):
         runs['stocks'][f'sh:{600000+i:06d}']['state_run']['trading_days'] = 6
-    (tmp_path/'swing_state_runs_v5_current.json').write_text(json.dumps(runs,ensure_ascii=False))
+    (tmp_path/'swing_state_runs_v5_current.json').write_text(json.dumps(runs,ensure_ascii=False), encoding='utf-8')
     with patch.object(stock_filter, 'FINAL', tmp_path), patch.object(stock_filter, '_universe', return_value=(_rows(),'2026-10-30')):
         result = stock_filter.filter_response({'swing_state':['上涨突破'], 'swing_entry_days':['1'], 'page':['1']})
     assert result['ok'] and result['total_matched'] == 10
@@ -91,7 +91,7 @@ def test_entry_bounds_missing_publication_and_changed_parent_fail_closed(tmp_pat
             assert stock_filter.filter_response({'swing_state':['上涨突破'],'swing_entry_days':[value]})['error']['code']=='invalid_filter'
         assert stock_filter.filter_response({'swing_entry_days':['1']})['error']['code']=='invalid_filter'
         runs['stocks']['sh:600000']['source_sha256'] = 'different'
-        (tmp_path/'swing_state_runs_v5_current.json').write_text(json.dumps(runs,ensure_ascii=False))
+        (tmp_path/'swing_state_runs_v5_current.json').write_text(json.dumps(runs,ensure_ascii=False), encoding='utf-8')
         assert stock_filter.filter_response({'swing_state':['上涨突破'],'swing_entry_days':['1']})['error']['code']=='swing_entry_snapshot_unavailable'
         (tmp_path/'swing_state_runs_v5_current.json').unlink()
         assert stock_filter.filter_response({'swing_state':['上涨突破'],'swing_entry_days':['1']})['error']['code']=='swing_entry_snapshot_unavailable'
@@ -101,7 +101,7 @@ def test_insufficient_state_is_explicit_and_not_counted_as_eligible(tmp_path):
     from app.swing_entry_snapshot import build_snapshot
     parent, _ = _published()
     parent['stocks'] = {'sh:600000': {**parent['stocks']['sh:600000'], 'state':'证据不足'}}
-    (tmp_path/'swing_structure_v8_current.json').write_text(json.dumps(parent,ensure_ascii=False))
+    (tmp_path/'swing_structure_v8_current.json').write_text(json.dumps(parent,ensure_ascii=False), encoding='utf-8')
     with patch('app.swing_entry_snapshot.load_tdx_qfq_daily', side_effect=AssertionError('should not load')):
         result = build_snapshot(output_dir=tmp_path)
     assert result['coverage']['insufficient_state'] == 1
@@ -115,7 +115,7 @@ def test_publisher_is_atomic_dated_and_rejects_changed_qfq(tmp_path):
     from app.swing_entry_snapshot import build_snapshot
     parent, _ = _published()
     parent['stocks'] = {'sh:600000': parent['stocks']['sh:600000']}
-    (tmp_path/'swing_structure_v8_current.json').write_text(json.dumps(parent,ensure_ascii=False))
+    (tmp_path/'swing_structure_v8_current.json').write_text(json.dumps(parent,ensure_ascii=False), encoding='utf-8')
     with (patch('app.swing_entry_snapshot._digest', return_value='hash-600000'),
           patch('app.swing_entry_snapshot.load_tdx_qfq_daily', return_value=_bars()),
           patch('app.swing_entry_snapshot.recent_run', return_value={
@@ -129,7 +129,7 @@ def test_publisher_is_atomic_dated_and_rejects_changed_qfq(tmp_path):
             result = build_snapshot(output_dir=tmp_path)
     assert result['coverage']['symbols_total'] == 1
     assert (tmp_path/'swing_state_runs_v5'/'2026-10-30.json').exists()
-    assert json.loads((tmp_path/'swing_state_runs_v5_current.json').read_text()) == result
+    assert json.loads((tmp_path/'swing_state_runs_v5_current.json').read_text(encoding='utf-8')) == result
     assert not (tmp_path/'.swing_state_runs.building').exists()
     (tmp_path/'swing_state_runs_v5_current.json').unlink()
     with patch('app.swing_entry_snapshot._digest', return_value='changed'):
@@ -150,8 +150,8 @@ def test_pipeline_registers_entry_after_swing_and_allows_independent_retry():
 
 def test_ui_offers_real_entry_control_and_evidence():
     root=Path(__file__).resolve().parents[1]
-    html=(root/'web/stock-filter.html').read_text()
-    js=(root/'web/stock-filter.js').read_text()
+    html=(root/'web/stock-filter.html').read_text(encoding='utf-8')
+    js=(root/'web/stock-filter.js').read_text(encoding='utf-8')
     assert 'name="swing_entry_days"' in html and 'value="1"' in html and 'value="5"' in html
     assert 'swing_entry_snapshot' in js and 'swing.state_run.start_date' in js
 

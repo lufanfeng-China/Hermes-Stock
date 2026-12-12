@@ -61,7 +61,7 @@ class TaskFreshnessTests(unittest.TestCase):
             self.assertEqual({'data_date', 'label'}, set(task['data_freshness']))
 
     def test_page_shows_dates_in_title_row_without_replacing_status(self):
-        page = (Path(__file__).resolve().parents[1] / 'web' / 'data-update.html').read_text()
+        page = (Path(__file__).resolve().parents[1] / 'web' / 'data-update.html').read_text(encoding='utf-8')
         self.assertIn('class="task-freshness${', page)
         self.assertIn('task-title-line', page)
         self.assertIn('t.data_freshness', page)
