@@ -6,8 +6,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-HTML = (ROOT / 'web/watchlist.html').read_text()
-JS = (ROOT / 'web/watchlist.js').read_text()
+HTML = (ROOT / 'web/watchlist.html').read_text(encoding='utf-8')
+JS = (ROOT / 'web/watchlist.js').read_text(encoding='utf-8')
 
 
 def render_row(stock):
