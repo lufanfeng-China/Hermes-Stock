@@ -17,6 +17,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from app.config import DATA_DIR  # noqa: E402
 from app.financial.sector_external_update import FinancialSectorStatusStore  # noqa: E402
 from app.financial.sector_health import (  # noqa: E402
     score_bank_health,
@@ -27,11 +28,11 @@ from app.financial.sector_health import (  # noqa: E402
 from app.financial.sector_health_data import build_bank_metrics, build_securities_metrics  # noqa: E402
 from scripts.update_financial_sector_external import _cohort, _period_key  # noqa: E402
 
-ROOT = PROJECT_ROOT / "data" / "derived" / "financial_sector"
+ROOT = DATA_DIR / "derived" / "financial_sector"
 EVIDENCE_DIR = ROOT / "evidence"
 STATUS_DIR = ROOT / "update_status"
 OUTPUT = ROOT / "sector_health_snapshot.json"
-WAREHOUSE = PROJECT_ROOT / "data" / "derived" / "financial_ts" / "by_quarter"
+WAREHOUSE = DATA_DIR / "derived" / "financial_ts" / "by_quarter"
 ANNUAL_PERIODS = ["2021A", "2022A", "2023A", "2024A", "2025A"]
 
 

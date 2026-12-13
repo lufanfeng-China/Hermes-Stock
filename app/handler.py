@@ -132,6 +132,15 @@ from app.valuation.models import (
 )
 
 
+def _logical_data_path(path: Path) -> str:
+    """Return stable API metadata without exposing host filesystem paths."""
+    try:
+        relative = path.relative_to(DATA_DIR)
+    except ValueError:
+        return path.name
+    return f"data/{relative.as_posix()}"
+
+
 def load_data_update_status() -> dict[str, object]:
     financial_candidates = sorted(DERIVED_FINAL_DIR.glob('financial_snapshot_*.json'), key=lambda p: p.stat().st_mtime, reverse=True)
     financial_snapshot = None
@@ -144,7 +153,7 @@ def load_data_update_status() -> dict[str, object]:
             payload = {}
         latest_timestamps.append(latest.stat().st_mtime)
         financial_snapshot = {
-            'path': str(latest),
+            'path': _logical_data_path(latest),
             'report_date': payload.get('report_date'),
             'updated_at': _format_timestamp(latest.stat().st_mtime),
         }
@@ -175,7 +184,7 @@ def load_data_update_status() -> dict[str, object]:
             complete_member_valuation_industry_count = None
         latest_timestamps.append(industry_path.stat().st_mtime)
         industry_valuation = {
-            'path': str(industry_path),
+            'path': _logical_data_path(industry_path),
             'updated_at': _format_timestamp(industry_path.stat().st_mtime),
             'industry_count': industry_count,
             'member_valuation_row_count': member_valuation_row_count,
@@ -198,7 +207,7 @@ def load_data_update_status() -> dict[str, object]:
             industry_count = len(partitions)
             member_count = len(members)
             industry_metric_snapshot = {
-                'path': str(peer_snapshot_path),
+                'path': _logical_data_path(peer_snapshot_path),
                 'updated_at': manifest.get('built_at') or updated_at,
                 'industry_count': industry_count,
                 'member_count': member_count,
@@ -207,7 +216,7 @@ def load_data_update_status() -> dict[str, object]:
             }
         except Exception as exc:
             industry_metric_snapshot = {
-                'path': str(peer_snapshot_path),
+                'path': _logical_data_path(peer_snapshot_path),
                 'updated_at': updated_at,
                 'industry_count': None,
                 'member_count': None,
@@ -1333,7 +1342,9 @@ class StockDashboardHandler(BaseHTTPRequestHandler):
         import json as _json
         industry_map = {}
         try:
-            ind_data = _json.loads(DERIVED_FINAL_DIR / "dataset_stock_industry_current.json".read_text())
+            ind_data = _json.loads(
+                (DERIVED_FINAL_DIR / "dataset_stock_industry_current.json").read_text(encoding="utf-8")
+            )
             for item in ind_data:
                 sym = str(item.get("symbol", "")).strip()
                 l2 = item.get("industry_level_2_name", "")
@@ -2824,7 +2835,7 @@ class StockDashboardHandler(BaseHTTPRequestHandler):
         today = datetime.now().strftime("%Y-%m-%d")
         if cache_file.exists():
             try:
-                cached = json.loads(cache_file.read_text())
+                cached = json.loads(cache_file.read_text(encoding="utf-8"))
                 if cached.get("cached_date") == today:
                     self.respond_json(HTTPStatus.OK, {"ok": True, "data": cached["data"], "cached": True})
                     return
@@ -2860,7 +2871,7 @@ class StockDashboardHandler(BaseHTTPRequestHandler):
         # API 不可达：回退到缓存（即使是旧数据）
         if cache_file.exists():
             try:
-                cached = json.loads(cache_file.read_text())
+                cached = json.loads(cache_file.read_text(encoding="utf-8"))
                 self.respond_json(HTTPStatus.OK, {"ok": True, "data": cached["data"], "cached": True, "stale": True})
                 return
             except Exception:

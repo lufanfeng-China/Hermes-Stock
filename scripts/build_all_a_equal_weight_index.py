@@ -15,9 +15,10 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 from app.all_a_equal_weight_index import build_all_a_equal_weight_index
+from app.config import DERIVED_FINAL_DIR
 
-SOURCE = ROOT / "data/derived/datasets/final/stock_filter_qfq_daily.parquet"
-OUTPUT = ROOT / "data/derived/datasets/final/all_a_equal_weight_index_current.json"
+SOURCE = DERIVED_FINAL_DIR / "stock_filter_qfq_daily.parquet"
+OUTPUT = DERIVED_FINAL_DIR / "all_a_equal_weight_index_current.json"
 
 
 def main() -> None:

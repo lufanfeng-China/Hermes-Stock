@@ -14,17 +14,29 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from app.config import DATA_DIR, DERIVED_FINAL_DIR
 from scripts.build_strict_financial_health_snapshot import _report, _market_map, _industry_map
 from app.stock_filter_snapshot import build_strict_financial_record
 from app.search import index as search_index
 
-WAREHOUSE = ROOT / 'data/derived/financial_ts/by_quarter'
-OUT = ROOT / 'data/derived/datasets/final/good_stock_financial_current.json'
+WAREHOUSE = DATA_DIR / 'derived/financial_ts/by_quarter'
+OUT = DERIVED_FINAL_DIR / 'good_stock_financial_current.json'
 # Audited CW schema: stock/share/forecast/date fields may be populated on an
 # otherwise empty report. Only statutory statements establish report content.
 STATEMENT_FIELDS = ('资产总计', '负债合计', '所有者权益（或股东权益）合计',
                     '其中：营业收入', '归属于母公司所有者的净利润',
                     '扣除非经常性损益后的净利润', '经营活动产生的现金流量净额')
+
+
+def logical_source_path(path, *, data_dir=DATA_DIR):
+    path = Path(path)
+    try:
+        return (Path('data') / path.relative_to(Path(data_dir))).as_posix()
+    except ValueError:
+        try:
+            return path.relative_to(ROOT).as_posix()
+        except ValueError:
+            return path.name
 
 
 def period_date(period):
@@ -93,7 +105,8 @@ def build_snapshot(as_of=None, limit=0):
         frame.index = frame.index.map(lambda x: str(x).zfill(6))
         frames[path.stem] = frame
         st = path.stat()
-        sources.append({'path': str(path.relative_to(ROOT)), 'period': path.stem, 'rows': len(frame),
+        sources.append({'path': logical_source_path(path),
+                        'period': path.stem, 'rows': len(frame),
                         'mtime_ns': st.st_mtime_ns, 'size': st.st_size})
     announced_annuals = []
     for period, frame in frames.items():

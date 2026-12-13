@@ -12,11 +12,11 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from app.config import TONGDAXIN_DIR
+from app.config import DERIVED_FINAL_DIR, TONGDAXIN_DIR
 from app.stock_filter_market_snapshot import build_market_metrics, load_raw_limit_up_metrics
 
-SOURCE = ROOT / "data" / "derived" / "datasets" / "final" / "stock_filter_qfq_daily.parquet"
-OUT = ROOT / "data" / "derived" / "datasets" / "final" / "stock_filter_market_metrics_current.json"
+SOURCE = DERIVED_FINAL_DIR / "stock_filter_qfq_daily.parquet"
+OUT = DERIVED_FINAL_DIR / "stock_filter_market_metrics_current.json"
 
 
 def main() -> None:

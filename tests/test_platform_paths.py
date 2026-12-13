@@ -19,7 +19,8 @@ def test_windows_defaults_use_c_drive_tongdaxin_layout() -> None:
     assert paths.project_root == Path("C:/StockSystem/Project-Hermes-Stock")
     assert paths.data_dir == Path("C:/StockSystem/Project-Hermes-Stock/data")
     assert paths.tdx_install_dir == Path("C:/new_tdx64")
-    assert paths.tdx_daily_dir == Path("C:/new_tdx64/vipdoc")
+    # mootdx Reader.factory expects the installation root and appends vipdoc.
+    assert paths.tdx_daily_dir == Path("C:/new_tdx64")
     assert paths.tdx_qfq_export_dir == Path("C:/new_tdx64/T0002/export")
     assert paths.tdx_cw_dir == Path("C:/new_tdx64/vipdoc/cw")
     assert paths.tdx_blocknew_dir == Path("C:/new_tdx64/T0002/blocknew")

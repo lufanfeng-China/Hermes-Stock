@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import hashlib
+import math
 import subprocess
 from collections import defaultdict
 from datetime import datetime
@@ -14,6 +16,8 @@ from app.config import DATA_DIR, PROJECT_ROOT, TONGDAXIN_DIR, TONGDAXIN_PYTHON
 
 DEFAULT_DATASET_DIR = DATA_DIR / "derived" / "datasets" / "final"
 DEFAULT_INDUSTRY_DATASET = DEFAULT_DATASET_DIR / "dataset_stock_industry_current.json"
+DEFAULT_QFQ_DAILY_DATASET = DEFAULT_DATASET_DIR / "stock_filter_qfq_daily.parquet"
+DEFAULT_RPS_HISTORY_DATASET = DEFAULT_DATASET_DIR / "dataset_stock_rps_history.parquet"
 DEFAULT_HEATMAP_CACHE_DIR = DATA_DIR / "derived" / "cache"
 DEFAULT_INDUSTRY_LIMIT: int | None = None
 DEFAULT_LOOKBACK_SESSIONS = 40
@@ -28,10 +32,20 @@ def _load_json_rows(path: Path) -> list[dict[str, Any]]:
     return [row for row in rows if isinstance(row, dict)]
 
 
-def _build_dataset_signature(dataset_path: str | Path = DEFAULT_INDUSTRY_DATASET) -> str:
-    path = Path(dataset_path)
-    stat = path.stat()
-    return f"{stat.st_mtime_ns}-{stat.st_size}"
+def _build_dataset_signature(
+    dataset_path: str | Path = DEFAULT_INDUSTRY_DATASET,
+    qfq_dataset_path: str | Path = DEFAULT_QFQ_DAILY_DATASET,
+    rps_dataset_path: str | Path = DEFAULT_RPS_HISTORY_DATASET,
+) -> str:
+    industry_stat = Path(dataset_path).stat()
+    qfq_stat = Path(qfq_dataset_path).stat()
+    rps_stat = Path(rps_dataset_path).stat()
+    raw = (
+        f"{industry_stat.st_mtime_ns}:{industry_stat.st_size}|"
+        f"{qfq_stat.st_mtime_ns}:{qfq_stat.st_size}|"
+        f"{rps_stat.st_mtime_ns}:{rps_stat.st_size}"
+    )
+    return hashlib.sha256(raw.encode("ascii")).hexdigest()[:20]
 
 
 def build_heatmap_cache_path(
@@ -54,7 +68,7 @@ def build_heatmap_cache_path(
 def write_cached_heatmap_payload(cache_path: str | Path, payload: dict[str, Any]) -> None:
     path = Path(cache_path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
 
 
 def load_cached_heatmap_payload(cache_path: str | Path) -> dict[str, Any] | None:
@@ -67,15 +81,17 @@ def load_cached_heatmap_payload(cache_path: str | Path) -> dict[str, Any] | None
     return payload
 
 
-def _display_cache_path(cache_path: str | Path) -> str:
+def _display_cache_path(cache_path: str | Path, *, data_dir: str | Path = DATA_DIR) -> str:
     path = Path(cache_path)
     try:
-        return str(path.relative_to(PROJECT_ROOT))
+        return path.relative_to(PROJECT_ROOT).as_posix()
     except ValueError:
-        return str(path)
+        try:
+            return (Path("data") / path.relative_to(Path(data_dir))).as_posix()
+        except ValueError:
+            return path.name
 
 
-@lru_cache(maxsize=2)
 def load_industry_rows(dataset_path: str | Path = DEFAULT_INDUSTRY_DATASET) -> list[dict[str, Any]]:
     return _load_json_rows(Path(dataset_path))
 
@@ -213,6 +229,301 @@ def build_heatmap_rows(
     return rows
 
 
+def load_latest_rps20(
+    dataset_path: str | Path = DEFAULT_RPS_HISTORY_DATASET,
+) -> dict[str, float]:
+    """Read only the latest RPS day instead of materializing full history."""
+    import pandas as pd
+    import pyarrow.parquet as pq
+
+    path = Path(dataset_path)
+    if not path.exists():
+        return {}
+    parquet = pq.ParquetFile(path)
+    day_index = parquet.schema_arrow.names.index("trading_day")
+    latest_candidates = []
+    for index in range(parquet.metadata.num_row_groups):
+        statistics = parquet.metadata.row_group(index).column(day_index).statistics
+        if statistics is not None and statistics.has_min_max:
+            latest_candidates.append(str(statistics.max))
+    if not latest_candidates:
+        return {}
+    latest_day = max(latest_candidates)
+    frame = pd.read_parquet(
+        path,
+        columns=["trading_day", "symbol", "rps_20"],
+        filters=[("trading_day", "==", latest_day)],
+    )
+    if frame.empty:
+        return {}
+    frame["symbol"] = frame["symbol"].astype(str).str.strip().str.zfill(6)
+    frame["rps_20"] = pd.to_numeric(frame["rps_20"], errors="coerce")
+    frame = frame.dropna(subset=["symbol", "rps_20"])
+    frame = frame[frame["rps_20"].map(math.isfinite)]
+    return {str(row.symbol): float(row.rps_20) for row in frame[["symbol", "rps_20"]].itertuples(index=False)}
+
+
+def build_qfq_heatmap_rows(
+    selected_industries: list[dict[str, Any]],
+    industry_rows: list[dict[str, Any]],
+    dataset_path: str | Path = DEFAULT_QFQ_DAILY_DATASET,
+) -> tuple[list[str], list[dict[str, Any]]]:
+    """Stream QFQ bars into industry/day aggregates without all-market expansion."""
+    import gc
+
+    import pandas as pd
+    import pyarrow.parquet as pq
+
+    path = Path(dataset_path)
+    if not path.exists():
+        raise FileNotFoundError(f"QFQ daily dataset not found: {path}")
+    parquet = pq.ParquetFile(path)
+    date_index = parquet.schema_arrow.names.index("date")
+    latest_candidates = []
+    for index in range(parquet.metadata.num_row_groups):
+        statistics = parquet.metadata.row_group(index).column(date_index).statistics
+        if statistics is not None and statistics.has_min_max:
+            latest_candidates.append(pd.Timestamp(statistics.max))
+    if not latest_candidates:
+        latest_candidates = [pd.to_datetime(parquet.read(columns=["date"])["date"].to_pandas()).max()]
+    latest_day = max(latest_candidates)
+    if pd.isna(latest_day):
+        raise RuntimeError("QFQ daily dataset has no valid trading day")
+    year_start = pd.Timestamp(year=int(latest_day.year), month=1, day=1)
+
+    member_keys = _build_industry_member_keys(selected_industries, industry_rows)
+    industry_by_symbol = {
+        symbol_key: code
+        for code, symbol_keys in member_keys.items()
+        for symbol_key in symbol_keys
+    }
+    history_start = year_start - pd.Timedelta(days=366)
+    history = pd.read_parquet(
+        path,
+        columns=["date", "close", "market", "symbol"],
+        filters=[("date", ">=", history_start), ("date", "<", year_start)],
+    )
+    history["date"] = pd.to_datetime(history["date"], errors="coerce")
+    history["close"] = pd.to_numeric(history["close"], errors="coerce")
+    history = history.dropna(subset=["date", "market", "symbol", "close"])
+    history = history[history["close"] > 0].copy()
+    history["market"] = history["market"].astype(str).str.strip()
+    history["symbol"] = history["symbol"].astype(str).str.strip().str.zfill(6)
+    history["symbol_key"] = history["market"] + ":" + history["symbol"]
+    history = history[history["symbol_key"].isin(industry_by_symbol)]
+    previous_close: dict[str, float] = {}
+    if not history.empty:
+        latest_history = history.sort_values(["symbol_key", "date"]).groupby("symbol_key", sort=False).tail(1)
+        previous_close.update(
+            (str(row.symbol_key), float(row.close))
+            for row in latest_history[["symbol_key", "close"]].itertuples(index=False)
+        )
+    del history
+    gc.collect()
+
+    current = pd.read_parquet(
+        path,
+        columns=["date", "close", "volume", "market", "symbol"],
+        filters=[("date", ">=", year_start)],
+    )
+    current["date"] = pd.to_datetime(current["date"], errors="coerce")
+    current["close"] = pd.to_numeric(current["close"], errors="coerce")
+    current["volume"] = pd.to_numeric(current["volume"], errors="coerce")
+    current = current.dropna(subset=["date", "market", "symbol", "close"])
+    current = current[current["close"] > 0].copy()
+    current["market"] = current["market"].astype(str).str.strip()
+    current["symbol"] = current["symbol"].astype(str).str.strip().str.zfill(6)
+    current["symbol_key"] = current["market"] + ":" + current["symbol"]
+    current["industry_code"] = current["symbol_key"].map(industry_by_symbol)
+    current = current.dropna(subset=["industry_code"]).sort_values(["symbol_key", "date"])
+    missing_previous = sorted(set(current["symbol_key"]) - previous_close.keys())
+    for offset in range(0, len(missing_previous), 500):
+        missing_chunk = missing_previous[offset:offset + 500]
+        symbols = sorted({key.split(":", 1)[1] for key in missing_chunk})
+        older = pd.read_parquet(
+            path,
+            columns=["date", "close", "market", "symbol"],
+            filters=[("symbol", "in", symbols), ("date", "<", history_start)],
+        )
+        older["date"] = pd.to_datetime(older["date"], errors="coerce")
+        older["close"] = pd.to_numeric(older["close"], errors="coerce")
+        older = older.dropna(subset=["date", "market", "symbol", "close"])
+        older = older[older["close"] > 0].copy()
+        if older.empty:
+            continue
+        older["market"] = older["market"].astype(str).str.strip()
+        older["symbol"] = older["symbol"].astype(str).str.strip().str.zfill(6)
+        older["symbol_key"] = older["market"] + ":" + older["symbol"]
+        older = older[older["symbol_key"].isin(missing_chunk)]
+        latest_older = older.sort_values(["symbol_key", "date"]).groupby("symbol_key", sort=False).tail(1)
+        previous_close.update(
+            (str(row.symbol_key), float(row.close))
+            for row in latest_older[["symbol_key", "close"]].itertuples(index=False)
+        )
+    current["previous_close"] = current.groupby("symbol_key", sort=False)["close"].shift()
+    first_indices = current.groupby("symbol_key", sort=False).head(1).index
+    current.loc[first_indices, "previous_close"] = current.loc[first_indices, "symbol_key"].map(previous_close)
+    current["pct_change"] = (current["close"] / current["previous_close"] - 1.0) * 100.0
+    current.loc[current["previous_close"].isna(), "pct_change"] = float("nan")
+    current["trading_day"] = current["date"].dt.strftime("%Y-%m-%d")
+    grouped = current.groupby(["industry_code", "trading_day"], sort=False).agg(
+        pct_sum=("pct_change", "sum"),
+        pct_count=("pct_change", "count"),
+        volume_sum=("volume", "sum"),
+        volume_count=("volume", "count"),
+    )
+    aggregates: dict[str, dict[str, list[float]]] = defaultdict(dict)
+    trading_days: set[str] = set()
+    for (industry_code, trading_day), values in grouped.iterrows():
+        aggregates[str(industry_code)][str(trading_day)] = [
+            float(values["pct_sum"]),
+            float(values["pct_count"]),
+            float(values["volume_sum"]),
+            float(values["volume_count"]),
+        ]
+        if values["pct_count"]:
+            trading_days.add(str(trading_day))
+
+    ordered_days = sorted(trading_days)
+    rows = []
+    for industry in selected_industries:
+        code = str(industry.get("industry_level_2_code", "")).strip()
+        cells = []
+        for trading_day in ordered_days:
+            values = aggregates.get(code, {}).get(trading_day, [0.0, 0.0, 0.0, 0.0])
+            cells.append({
+                "trading_day": trading_day,
+                "pct_change": round(values[0] / values[1], 4) if values[1] else None,
+                "stock_count": int(values[1]),
+                "daily_volume": round(values[2], 4) if values[3] else None,
+            })
+        rows.append({
+            "industry_level_2_code": code,
+            "industry_level_2_name": str(industry.get("industry_level_2_name", "")).strip(),
+            "member_count": int(industry.get("member_count", 0) or 0),
+            "cells": cells,
+        })
+    return ordered_days, rows
+
+
+def attach_industry_rps20(
+    rows: list[dict[str, Any]],
+    selected_industries: list[dict[str, Any]],
+    industry_rows: list[dict[str, Any]],
+    rps_by_symbol: dict[str, float],
+) -> None:
+    member_keys = _build_industry_member_keys(selected_industries, industry_rows)
+    for row in rows:
+        code = str(row.get("industry_level_2_code", ""))
+        values = []
+        for symbol_key in member_keys.get(code, []):
+            symbol = symbol_key.split(":", 1)[-1]
+            value = rps_by_symbol.get(symbol)
+            if value is not None and math.isfinite(value):
+                values.append(value)
+        row["rps20"] = round(sum(values) / len(values), 1) if values else None
+
+
+def _build_qfq_heatmap_rows_isolated(
+    limit: int | None,
+) -> tuple[list[dict[str, Any]], list[str], list[dict[str, Any]]]:
+    """Run the Parquet aggregation in a bounded child so HTTP RSS is released."""
+    script = """
+import json
+import sys
+
+from app.industry.heatmap import (
+    attach_industry_rps20,
+    build_qfq_heatmap_rows,
+    load_industry_rows,
+    load_latest_rps20,
+    select_default_industries,
+)
+
+request = json.load(sys.stdin)
+industry_rows = load_industry_rows()
+selected = select_default_industries(industry_rows, limit=request.get("limit"))
+trading_days, rows = build_qfq_heatmap_rows(selected, industry_rows)
+attach_industry_rps20(rows, selected, industry_rows, load_latest_rps20())
+print(json.dumps({"selected": selected, "trading_days": trading_days, "rows": rows}, ensure_ascii=False, allow_nan=False))
+""".strip()
+    result = subprocess.run(
+        [TONGDAXIN_PYTHON, "-c", script],
+        input=json.dumps({"limit": limit}, ensure_ascii=False),
+        text=True,
+        capture_output=True,
+        cwd=PROJECT_ROOT,
+        timeout=120,
+    )
+    if result.returncode != 0:
+        raise RuntimeError((result.stderr or "QFQ heatmap subprocess failed").strip())
+    payload = json.loads(result.stdout or "{}")
+    selected = payload.get("selected")
+    trading_days = payload.get("trading_days")
+    rows = payload.get("rows")
+    if not isinstance(selected, list) or not isinstance(trading_days, list) or not isinstance(rows, list):
+        raise RuntimeError("invalid QFQ heatmap subprocess response")
+    return (
+        [item for item in selected if isinstance(item, dict)],
+        [str(day) for day in trading_days],
+        [row for row in rows if isinstance(row, dict)],
+    )
+
+
+def load_qfq_heatmap_inputs(
+    dataset_path: str | Path = DEFAULT_QFQ_DAILY_DATASET,
+) -> tuple[list[str], dict[str, dict[str, float]], dict[str, dict[str, float]]]:
+    """Load current-year returns and volumes from the precomputed QFQ dataset."""
+    import pandas as pd
+
+    path = Path(dataset_path)
+    if not path.exists():
+        raise FileNotFoundError(f"QFQ daily dataset not found: {path}")
+
+    dates = pd.read_parquet(path, columns=["date"])["date"]
+    latest_day = pd.to_datetime(dates, errors="coerce").max()
+    if pd.isna(latest_day):
+        raise RuntimeError("QFQ daily dataset has no valid trading day")
+    year_start = pd.Timestamp(year=int(latest_day.year), month=1, day=1)
+    history_start = year_start - pd.Timedelta(days=366)
+    frame = pd.read_parquet(
+        path,
+        columns=["date", "close", "volume", "market", "symbol"],
+        filters=[("date", ">=", history_start)],
+    )
+    frame["date"] = pd.to_datetime(frame["date"], errors="coerce")
+    frame["close"] = pd.to_numeric(frame["close"], errors="coerce")
+    frame["volume"] = pd.to_numeric(frame["volume"], errors="coerce")
+    frame = frame.dropna(subset=["date", "market", "symbol", "close"])
+    frame = frame[frame["close"] > 0].copy()
+    frame["market"] = frame["market"].astype(str).str.strip()
+    frame["symbol"] = frame["symbol"].astype(str).str.strip().str.zfill(6)
+    frame = frame[(frame["market"] != "") & (frame["symbol"] != "")]
+    frame = frame.sort_values(["market", "symbol", "date"])
+    frame["pct_change"] = frame.groupby(["market", "symbol"], sort=False)["close"].pct_change() * 100.0
+    current = frame[frame["date"] >= year_start].copy()
+    current["trading_day"] = current["date"].dt.strftime("%Y-%m-%d")
+
+    trading_days = sorted(current.loc[current["pct_change"].notna(), "trading_day"].unique().tolist())
+    stock_returns: dict[str, dict[str, float]] = {}
+    stock_volumes: dict[str, dict[str, float]] = {}
+    for (market, symbol), rows in current.groupby(["market", "symbol"], sort=False):
+        symbol_key = f"{market}:{symbol}"
+        return_rows = rows.dropna(subset=["pct_change"])
+        if not return_rows.empty:
+            stock_returns[symbol_key] = {
+                str(day): round(float(value), 4)
+                for day, value in zip(return_rows["trading_day"], return_rows["pct_change"], strict=True)
+            }
+        volume_rows = rows.dropna(subset=["volume"])
+        if not volume_rows.empty:
+            stock_volumes[symbol_key] = {
+                str(day): float(value)
+                for day, value in zip(volume_rows["trading_day"], volume_rows["volume"], strict=True)
+            }
+    return trading_days, stock_returns, stock_volumes
+
+
 def _fetch_stock_returns(
     stock_refs: list[dict[str, str]],
     *,
@@ -347,7 +658,6 @@ print(json.dumps({"stock_volumes": stock_volumes}, ensure_ascii=False))
     }
 
 
-@lru_cache(maxsize=4)
 def industry_heatmap_response(
     limit: int | None = DEFAULT_INDUSTRY_LIMIT,
     lookback_sessions: int = DEFAULT_LOOKBACK_SESSIONS,
@@ -368,59 +678,14 @@ def industry_heatmap_response(
                 }
             return cached_payload
 
-    industry_rows = load_industry_rows()
-    selected = select_default_industries(industry_rows, limit=limit)
-    requested_symbols = []
-    seen: set[str] = set()
-    for code, symbol_keys in _build_industry_member_keys(selected, industry_rows).items():
-        _ = code
-        for symbol_key in symbol_keys:
-            if symbol_key in seen:
-                continue
-            seen.add(symbol_key)
-            market, symbol = symbol_key.split(":", 1)
-            requested_symbols.append({"market": market, "symbol": symbol})
-
-    trading_days, stock_returns = _fetch_stock_returns(
-        requested_symbols,
-        lookback_sessions=lookback_sessions,
-    )
-    stock_volumes = _fetch_stock_volumes(
-        requested_symbols,
-        lookback_sessions=lookback_sessions,
-    )
-    trading_days = select_year_to_date_trading_days(trading_days)
-    rows = build_heatmap_rows(
-        selected_industries=selected,
-        industry_rows=industry_rows,
-        stock_returns=stock_returns,
-        stock_volumes=stock_volumes,
-        trading_days=trading_days,
-    )
+    selected, source_days, rows = _build_qfq_heatmap_rows_isolated(limit)
+    trading_days = select_year_to_date_trading_days(source_days)
+    for row in rows:
+        cells_by_day = {str(cell.get("trading_day")): cell for cell in row.get("cells", [])}
+        row["cells"] = [cells_by_day[day] for day in trading_days if day in cells_by_day]
     if not trading_days:
         raise RuntimeError("no trading-day returns available for selected industries")
 
-    # Compute industry-average RPS20
-    from app.search.index import load_rps_rows
-    rps_rows = load_rps_rows()
-    rps_by_symbol: dict[str, float] = {}
-    for r in rps_rows:
-        sym = str(r.get("symbol", "")).strip()
-        val = r.get("rps_20")
-        if sym and val is not None:
-            rps_by_symbol[sym] = float(val)
-
-    member_keys = _build_industry_member_keys(selected, industry_rows)
-    for row in rows:
-        code = row.get("industry_level_2_code", "")
-        symbols = member_keys.get(code, [])
-        rps_values = []
-        for sk in symbols:
-            sym = sk.split(":", 1)[-1] if ":" in sk else sk
-            v = rps_by_symbol.get(sym)
-            if v is not None:
-                rps_values.append(v)
-        row["rps20"] = round(sum(rps_values) / len(rps_values), 1) if rps_values else None
 
     payload = {
         "ok": True,
@@ -436,7 +701,7 @@ def industry_heatmap_response(
             "source_dataset": (
                 Path("data") / DEFAULT_INDUSTRY_DATASET.relative_to(DATA_DIR)
             ).as_posix(),
-            "source_data": "Tongdaxin local daily bars via mootdx subprocess",
+            "source_data": "precomputed_qfq_daily_parquet",
             "cache": {
                 "status": "refresh_miss" if refresh_cache else "miss",
                 "path": _display_cache_path(cache_path),

@@ -28,9 +28,14 @@ import pandas as pd
 import numpy as np
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-TS_DIR = PROJECT_ROOT / "data/derived/financial_ts/by_quarter"
-SNAPSHOT_DIR = PROJECT_ROOT / "data/derived/datasets/final"
-INDUSTRY_FILE = PROJECT_ROOT / "data/derived/datasets/final/dataset_stock_industry_current.json"
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from app.config import DATA_DIR, DERIVED_FINAL_DIR
+
+TS_DIR = DATA_DIR / "derived" / "financial_ts" / "by_quarter"
+SNAPSHOT_DIR = DERIVED_FINAL_DIR
+INDUSTRY_FILE = DERIVED_FINAL_DIR / "dataset_stock_industry_current.json"
 
 
 # ── Sub-indicator definitions ─────────────────────────────────────────────────

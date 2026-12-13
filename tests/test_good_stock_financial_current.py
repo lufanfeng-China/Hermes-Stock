@@ -10,6 +10,14 @@ def builder():
     spec.loader.exec_module(module)
     return module
 
+
+def test_financial_source_path_is_logical_for_external_data_dir(tmp_path):
+    mod = builder()
+    data_dir = tmp_path / "isolated-data"
+    source = data_dir / "derived" / "financial_ts" / "by_quarter" / "2026Q3.parquet"
+
+    assert mod.logical_source_path(source, data_dir=data_dir) == "data/derived/financial_ts/by_quarter/2026Q3.parquet"
+
 def test_select_latest_incomplete_quarter_not_older_complete_report():
     mod = builder()
     frames = {

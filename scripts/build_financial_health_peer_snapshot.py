@@ -21,17 +21,18 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from app.config import DATA_DIR, DERIVED_FINAL_DIR
 from app.financial.health_peer_anchor import select_health_snapshot_periods
 from app.financial.reports import _materialize_financial_report
 from app.search import index as search_index
 from app.stock_filter_snapshot import build_strict_financial_record
 
-WAREHOUSE = ROOT / "data" / "derived" / "financial_ts" / "by_quarter"
-FINAL_DIR = ROOT / "data" / "derived" / "datasets" / "final"
+WAREHOUSE = DATA_DIR / "derived" / "financial_ts" / "by_quarter"
+FINAL_DIR = DERIVED_FINAL_DIR
 CURRENT_FILENAME = "financial_health_peer_snapshot_current.json"
 VERSIONED_PREFIX = "financial_health_peer_snapshot_"
 CURRENT_SNAPSHOT_SCHEMA = "financial-health-peer-v2"
-MANIFEST = ROOT / "data" / "derived" / "manifests" / "financial_changes_current.json"
+MANIFEST = DATA_DIR / "derived" / "manifests" / "financial_changes_current.json"
 
 
 class _Materializer:

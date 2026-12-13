@@ -12,10 +12,11 @@ from tempfile import NamedTemporaryFile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from app.config import DERIVED_FINAL_DIR
 from app.undervaluation import service
 from app.relative_valuation.data_loader import INDUSTRY_VALUATION_CURRENT_PATH
 
-OUT = ROOT / 'data/derived/datasets/final/good_stock_undervaluation_current.json'
+OUT = DERIVED_FINAL_DIR / 'good_stock_undervaluation_current.json'
 
 
 def validate_publication(output, limit, financial):
@@ -46,7 +47,7 @@ def build_payload(financial, limit=0):
             print(json.dumps({'progress': index, 'total': len(keys), 'diagnosed': len(rows), 'failed': len(failures)}, ensure_ascii=False), flush=True)
     if failures:
         raise ValueError(f'incomplete diagnostic batch ({len(failures)}/{len(keys)} failed); last published output retained: {failures[:10]}')
-    industry_source = json.loads(INDUSTRY_VALUATION_CURRENT_PATH.read_text())
+    industry_source = json.loads(INDUSTRY_VALUATION_CURRENT_PATH.read_text(encoding='utf-8'))
     st = INDUSTRY_VALUATION_CURRENT_PATH.stat()
     dates = Counter(row.get('as_of_date') or 'unavailable' for row in rows)
     return {

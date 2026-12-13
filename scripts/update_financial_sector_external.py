@@ -22,6 +22,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from app.config import DATA_DIR  # noqa: E402
 from app.financial.sector_external_update import (  # noqa: E402
     ExternalUpdateError,
     FinancialSectorStatusStore,
@@ -32,7 +33,7 @@ from app.financial.sector_external_update import (  # noqa: E402
 )
 from app.stock_filter import _universe  # noqa: E402
 
-ROOT = PROJECT_ROOT / "data" / "derived" / "financial_sector"
+ROOT = DATA_DIR / "derived" / "financial_sector"
 STATUS_DIR = ROOT / "update_status"
 RAW_DIR = ROOT / "raw"
 EVIDENCE_DIR = ROOT / "evidence"

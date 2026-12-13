@@ -73,8 +73,16 @@ _TASK_SPECS: dict[str, list[dict[str, object]]] = {
 }
 
 
+def _task_enabled(task_id: str) -> bool:
+    """Keep Wyckoff manually available but out of native-Windows daily runs."""
+    return not (sys.platform == 'win32' and task_id == 'build_wyckoff_snapshot')
+
+
 def data_update_task_specs() -> dict[str, list[dict[str, object]]]:
-    return {sequence_id: [dict(task) for task in tasks] for sequence_id, tasks in _TASK_SPECS.items()}
+    return {
+        sequence_id: [dict(task) for task in tasks if _task_enabled(str(task['id']))]
+        for sequence_id, tasks in _TASK_SPECS.items()
+    }
 
 
 def data_update_task_spec_map() -> dict[str, dict[str, object]]:
@@ -153,9 +161,14 @@ def clear_runtime_data_caches() -> None:
 
 
 
-def _data_update_commands(trading_day: str | None, retry_failed: bool = False) -> list[tuple[str, list[str]]]:
+def _data_update_commands(
+    trading_day: str | None,
+    retry_failed: bool = False,
+    *,
+    include_daily_disabled: bool = False,
+) -> list[tuple[str, list[str]]]:
     if retry_failed:
-        return [
+        commands = [
             ('update_financial_sector_external', [TONGDAXIN_PYTHON, str(PROJECT_ROOT / 'scripts/update_financial_sector_external.py')]),
             ('build_financial_sector_health_snapshot', [TONGDAXIN_PYTHON, str(PROJECT_ROOT / 'scripts/build_financial_sector_health_snapshot.py')]),
             ('build_strict_financial_health_snapshot', [TONGDAXIN_PYTHON, str(PROJECT_ROOT / 'scripts/build_strict_financial_health_snapshot.py')]),
@@ -180,6 +193,11 @@ def _data_update_commands(trading_day: str | None, retry_failed: bool = False) -
             ('build_industry_temperature', [TONGDAXIN_PYTHON, str(PROJECT_ROOT / 'scripts/build_concept_temperature.py'), '--scope', 'industry']),
             ('build_wyckoff_snapshot', [TONGDAXIN_PYTHON, str(PROJECT_ROOT / 'scripts/build_wyckoff_snapshot.py')]),
             ('build_all_a_equal_weight_index', [TONGDAXIN_PYTHON, str(PROJECT_ROOT / 'scripts/build_all_a_equal_weight_index.py')]),
+        ]
+        return [
+            (task_id, command)
+            for task_id, command in commands
+            if include_daily_disabled or _task_enabled(task_id)
         ]
     commands: list[tuple[str, list[str]]] = [
         # The workbench deliberately excludes archive_daily: that legacy archive
@@ -255,7 +273,11 @@ def _data_update_commands(trading_day: str | None, retry_failed: bool = False) -
         #      '--tdxdir', TONGDAXIN_DIR],
         # ),
     ]
-    return commands
+    return [
+        (task_id, command)
+        for task_id, command in commands
+        if include_daily_disabled or _task_enabled(task_id)
+    ]
 
 
 def _data_update_commands_for_sequence(
@@ -266,7 +288,7 @@ def _data_update_commands_for_sequence(
         raise ValueError(f'unsupported data update sequence: {sequence_id}')
     command_map = dict(_data_update_commands(trading_day))
     selected: list[tuple[str, list[str]]] = []
-    for task in _TASK_SPECS[sequence_id]:
+    for task in data_update_task_specs()[sequence_id]:
         task_id = str(task['id'])
         command = command_map.get(task_id)
         if command is None:

@@ -21,9 +21,10 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from app.config import DERIVED_FINAL_DIR
 from app.search import index as search_index
 
-FINAL_DIR = ROOT / "data" / "derived" / "datasets" / "final"
+FINAL_DIR = DERIVED_FINAL_DIR
 CURRENT_FILENAME = "dataset_industry_metric_peers_current.json"
 VERSIONED_PREFIX = "dataset_industry_metric_peers_"
 SCHEMA_VERSION = "industry-metric-peers-v2"

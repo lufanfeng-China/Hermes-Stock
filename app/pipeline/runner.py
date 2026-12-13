@@ -29,11 +29,14 @@ from app.data.rps_history import _load_rps_history_dataset, _load_rps_trading_da
 DEFAULT_TASK_TIMEOUT = 1800
 LONG_TASK_TIMEOUTS = {
     'update_financial_sector_external': 7200,  # 90只银行证券首次下载五年年报和最新季报
+    'build_industry_relative_valuation_snapshot': 7200,  # 全行业估值完整重建在Windows冷缓存下超过30分钟
+    'build_good_stock_undervaluation_current': 7200,  # 全市场逐股估值诊断在Windows冷缓存下超过30分钟
+    'build_stock_filter_turnover_percentile_snapshot': 7200,  # 全市场逐日换手审计在Windows冷缓存下超过30分钟
     'build_stock_filter_fundamental_history': 7200,  # 全市场PIT首次构建可能较慢，重跑直接复用
     'build_wyckoff_snapshot': 7200,  # 全市场首轮全历史预热，日后增量通常更快
     'build_swing_snapshot': 7200,  # 全市场前复权峰谷首轮扫描，按源哈希重用同日结果
     'build_swing_state_runs': 7200,  # 全市场有效K线前缀重放（仅最近5个交易日）
-    'build_concept_temperature': 3600,
+    'build_concept_temperature': 7200,  # Windows串行冷缓存完整构建超过1小时
     'build_industry_temperature': 3600,
 }
 
@@ -390,7 +393,9 @@ def run_full_data_update(progress_callback=None, retry_failed: bool = False) -> 
 
 def run_data_update_task(task_name: str, progress_callback=None) -> dict[str, object]:
     """Run exactly one declared update command; never replays prior tasks."""
-    commands = dict(_data_update_commands(_latest_trading_day_for_refresh()))
+    commands = dict(
+        _data_update_commands(_latest_trading_day_for_refresh(), include_daily_disabled=True)
+    )
     command = commands.get(task_name)
     if command is None:
         raise ValueError(f'unsupported data update task: {task_name}')
@@ -567,7 +572,9 @@ def start_data_update_sequence(sequence_id: str) -> dict[str, object]:
 
 
 def start_data_update_task(task_name: str) -> dict[str, object]:
-    commands = dict(_data_update_commands(_latest_trading_day_for_refresh()))
+    commands = dict(
+        _data_update_commands(_latest_trading_day_for_refresh(), include_daily_disabled=True)
+    )
     if task_name not in commands:
         return {'ok': False, 'error': {'code': 'unsupported_task', 'message': '不支持或当前不可执行的数据更新任务'}}
     if not DATA_UPDATE_LOCK.acquire(blocking=False):

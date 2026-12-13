@@ -22,10 +22,11 @@ from app.stock_filter_fundamental_history import build_historical_fundamental_sn
 from app.relative_valuation.pe_percentile_snapshot import compute_for_stock, load_disclosures_bulk
 from app.stock_filter_history_progress import write_progress
 from app.stock_filter_market_snapshot import build_market_metrics
+from app.config import DATA_DIR, DERIVED_FINAL_DIR
 
-WAREHOUSE = ROOT / "data" / "derived" / "financial_ts" / "by_quarter"
-OUT_DIR = ROOT / "data" / "derived" / "datasets" / "final" / "stock_filter_fundamental_history"
-QFQ_DAILY = ROOT / "data" / "derived" / "datasets" / "final" / "stock_filter_qfq_daily.parquet"
+WAREHOUSE = DATA_DIR / "derived" / "financial_ts" / "by_quarter"
+OUT_DIR = DERIVED_FINAL_DIR / "stock_filter_fundamental_history"
+QFQ_DAILY = DERIVED_FINAL_DIR / "stock_filter_qfq_daily.parquet"
 
 
 def resolve_latest_day() -> str:
@@ -37,8 +38,9 @@ def resolve_latest_day() -> str:
     if not raw_day:
         raise ValueError("无法核验原始日线最新交易日，PIT快照未发布")
     raw_day = date.fromisoformat(raw_day).isoformat()
-    qfq_day = task_freshness('build_stock_filter_qfq_daily', ROOT / 'data' / 'derived')['data_date']
-    market_day = task_freshness('build_stock_filter_market_snapshot', ROOT / 'data' / 'derived')['data_date']
+    derived_dir = DATA_DIR / 'derived'
+    qfq_day = task_freshness('build_stock_filter_qfq_daily', derived_dir)['data_date']
+    market_day = task_freshness('build_stock_filter_market_snapshot', derived_dir)['data_date']
     if raw_day != qfq_day or raw_day != market_day:
         raise ValueError(f"PIT源日期未对齐：原始日线 {raw_day}，前复权日线 {qfq_day or '未知'}，行情快照 {market_day or '未知'}；拒绝发布")
     return raw_day
@@ -145,12 +147,13 @@ def main() -> None:
     day = resolve_latest_day() if args.latest_trading_day else date.fromisoformat(args.trading_day).isoformat()
     args.trading_day = day
     output = args.output or OUT_DIR / f"{day}.json"
+    state_dir = output.parent if args.output is not None else OUT_DIR
     warehouse_signature = financial_warehouse_signature()
     if args.output is None and reusable_snapshot(output, day, financial_signature=warehouse_signature):
         print(json.dumps({'output': str(output), 'trading_day': day, 'reused': True}, ensure_ascii=False), flush=True)
         return
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    lock = OUT_DIR / f"{args.trading_day}.building"
+    state_dir.mkdir(parents=True, exist_ok=True)
+    lock = state_dir / f"{args.trading_day}.building"
     if args.adopt_lock:
         if not lock.exists():
             raise SystemExit(f"预置历史快照锁已消失：{lock}")
@@ -161,30 +164,30 @@ def main() -> None:
         except FileExistsError:
             raise SystemExit(f"{day} PIT快照构建中或遗留锁未清理：{lock}；拒绝重复启动，请核查进程和日志")
     atexit.register(lambda: lock.unlink(missing_ok=True))
-    write_progress(OUT_DIR, args.trading_day, stage="读取历史财报版本", percent=1)
+    write_progress(state_dir, args.trading_day, stage="读取历史财报版本", percent=1)
     frames = {path.stem: pd.read_parquet(path) for path in WAREHOUSE.glob("*.parquet") if path.stem != "latest"}
     markets = _market_by_symbol()
     disclosures = load_disclosures_bulk(WAREHOUSE, args.trading_day)
     pe_by_key = {}
     def on_stock_bars(symbol, bars):
         pe_by_key[f'{markets[symbol]}:{symbol}'] = compute_for_stock(bars, disclosures.get(symbol, []), args.trading_day)
-    write_progress(OUT_DIR, args.trading_day, stage="读取信号日原始收盘价", percent=5, completed=0, total=len(markets))
-    closes = _raw_closes(args.trading_day, sorted(markets), on_progress=lambda done, total: write_progress(OUT_DIR, args.trading_day, stage="读取信号日原始收盘价", percent=5 + 45 * done / total, completed=done, total=total), on_bars=on_stock_bars)
+    write_progress(state_dir, args.trading_day, stage="读取信号日原始收盘价", percent=5, completed=0, total=len(markets))
+    closes = _raw_closes(args.trading_day, sorted(markets), on_progress=lambda done, total: write_progress(state_dir, args.trading_day, stage="读取信号日原始收盘价", percent=5 + 45 * done / total, completed=done, total=total), on_bars=on_stock_bars)
     if not closes:
         raise SystemExit(f"{args.trading_day} is not an available raw-price trading day")
-    write_progress(OUT_DIR, args.trading_day, stage="读取前复权量价数据", percent=51)
+    write_progress(state_dir, args.trading_day, stage="读取前复权量价数据", percent=51)
     qfq = pd.read_parquet(QFQ_DAILY, columns=["date", "market", "symbol", "open", "close", "volume", "free_float_shares"])
     qfq["date"] = pd.to_datetime(qfq["date"])
     qfq = qfq[qfq["date"] <= pd.Timestamp(args.trading_day)]
-    write_progress(OUT_DIR, args.trading_day, stage="计算历史爆量突破量价与趋势", percent=55)
-    market_payload = build_market_metrics(qfq, on_progress=lambda done, total: write_progress(OUT_DIR, args.trading_day, stage="计算历史爆量突破量价与趋势", percent=55 + 40 * done / total, completed=done, total=total) and None)
+    write_progress(state_dir, args.trading_day, stage="计算历史爆量突破量价与趋势", percent=55)
+    market_payload = build_market_metrics(qfq, on_progress=lambda done, total: write_progress(state_dir, args.trading_day, stage="计算历史爆量突破量价与趋势", percent=55 + 40 * done / total, completed=done, total=total) and None)
     from app.stock_filter_turnover_snapshot import build_turnover_snapshot, reports_from_frames
     turnover_payload, _ = build_turnover_snapshot(
         qfq, reports_from_frames(frames), as_of_date=args.trading_day,
         universe_keys={f'{market}:{symbol}' for symbol, market in markets.items()},
         on_daily=lambda batch: None,
     )
-    write_progress(OUT_DIR, args.trading_day, stage="合并 point-in-time 财务与量价快照", percent=96)
+    write_progress(state_dir, args.trading_day, stage="合并 point-in-time 财务与量价快照", percent=96)
     payload = build_historical_fundamental_snapshot(
         as_of_date=args.trading_day, period_frames=frames, raw_close_by_symbol=closes,
         market_by_symbol=markets, industry_by_key=_industry_by_key(), market_metrics_by_key=market_payload["metrics"], pe_by_key=pe_by_key,
@@ -192,12 +195,12 @@ def main() -> None:
     )
     payload['financial_warehouse_signature'] = warehouse_signature
     output.parent.mkdir(parents=True, exist_ok=True)
-    write_progress(OUT_DIR, args.trading_day, stage="写入历史快照", percent=99)
+    write_progress(state_dir, args.trading_day, stage="写入历史快照", percent=99)
     with NamedTemporaryFile("w", encoding="utf-8", dir=output.parent, delete=False) as handle:
         json.dump(payload, handle, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
         temp = Path(handle.name)
     os.replace(temp, output)
-    write_progress(OUT_DIR, args.trading_day, stage="快照完成", percent=100)
+    write_progress(state_dir, args.trading_day, stage="快照完成", percent=100)
     print(json.dumps({"output": str(output), "trading_day": args.trading_day, "stocks": len(payload["stocks"]), "priced_stocks": len(closes), "market_metrics": market_payload["stocks"]}, ensure_ascii=False))
 
 

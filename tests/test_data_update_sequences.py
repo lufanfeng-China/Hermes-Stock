@@ -2,6 +2,7 @@ import unittest
 from contextlib import ExitStack
 import io
 import json
+import sys
 from types import SimpleNamespace
 from unittest import mock
 
@@ -17,22 +18,22 @@ class DataUpdateSequenceRegistryTests(unittest.TestCase):
         specs = data_update_task_specs()
         task_ids = [task["id"] for sequence in DATA_UPDATE_SEQUENCES for task in specs[sequence["id"]]]
 
-        self.assertEqual(26, len(task_ids))
-        self.assertEqual(26, len(set(task_ids)))
+        expected = 25 if sys.platform == "win32" else 26
+        self.assertEqual(expected, len(task_ids))
+        self.assertEqual(expected, len(set(task_ids)))
 
     def test_sequence_members_match_the_approved_partition(self) -> None:
         from app.pipeline.commands import data_update_task_specs
 
         specs = data_update_task_specs()
-        self.assertEqual(
-            [
-                "rebuild_macd_signals",
-                "build_concept_temperature",
-                "build_industry_temperature",
-                "build_wyckoff_snapshot",
-            ],
-            [task["id"] for task in specs["independent"]],
-        )
+        expected = [
+            "rebuild_macd_signals",
+            "build_concept_temperature",
+            "build_industry_temperature",
+        ]
+        if sys.platform != "win32":
+            expected.append("build_wyckoff_snapshot")
+        self.assertEqual(expected, [task["id"] for task in specs["independent"]])
         self.assertEqual(
             ["update_financial_sector_external", "build_financial_sector_health_snapshot"],
             [task["id"] for task in specs["financial_sector"]],
@@ -61,10 +62,12 @@ class DataUpdateSequenceRegistryTests(unittest.TestCase):
             sequence_id: [task_id for task_id, _ in _data_update_commands_for_sequence(sequence_id, None)]
             for sequence_id in ("independent", "financial_sector", "dependent")
         }
-        self.assertEqual(4, len(sequences["independent"]))
+        independent_count = 3 if sys.platform == "win32" else 4
+        total_count = 25 if sys.platform == "win32" else 26
+        self.assertEqual(independent_count, len(sequences["independent"]))
         self.assertEqual(2, len(sequences["financial_sector"]))
         self.assertEqual(20, len(sequences["dependent"]))
-        self.assertEqual(26, len(set().union(*map(set, sequences.values()))))
+        self.assertEqual(total_count, len(set().union(*map(set, sequences.values()))))
     def test_start_sequence_records_sequence_identity_and_uses_one_global_lock(self) -> None:
         from app.pipeline import runner
 
@@ -96,7 +99,8 @@ class DataUpdateSequenceRegistryTests(unittest.TestCase):
             ["independent", "financial_sector", "dependent"],
             [sequence["id"] for sequence in payload["sequences"]],
         )
-        self.assertEqual([4, 2, 20], [len(sequence["tasks"]) for sequence in payload["sequences"]])
+        independent_count = 3 if sys.platform == "win32" else 4
+        self.assertEqual([independent_count, 2, 20], [len(sequence["tasks"]) for sequence in payload["sequences"]])
 
     def test_sequence_api_starts_only_requested_sequence(self) -> None:
         from app import handler as app_handler

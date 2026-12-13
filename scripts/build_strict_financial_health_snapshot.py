@@ -22,16 +22,16 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from app.config import DATA_DIR, DERIVED_FINAL_DIR
 from app.financial.industry_metric_snapshot import SUPPORTED_METRICS, build_metric_cells
 from app.financial.reports import _materialize_financial_report, _load_raw_daily_bars, build_report_release_price_performance
 from app.search import index as search_index
 from app.stock_filter_snapshot import build_sector_strict_financial_record, build_strict_financial_record
 
-ROOT = Path(__file__).resolve().parents[1]
-WAREHOUSE = ROOT / "data" / "derived" / "financial_ts" / "by_quarter"
-OUT = ROOT / "data" / "derived" / "datasets" / "final" / "strict_financial_health_snapshot_2025A__latest_quarter.json"
-SECTOR_HEALTH = ROOT / "data" / "derived" / "financial_sector" / "sector_health_snapshot.json"
-LEGACY_OUT = ROOT / "data" / "derived" / "datasets" / "final" / "strict_financial_health_snapshot_2025A__2026Q2.json"
+WAREHOUSE = DATA_DIR / "derived" / "financial_ts" / "by_quarter"
+OUT = DERIVED_FINAL_DIR / "strict_financial_health_snapshot_2025A__latest_quarter.json"
+SECTOR_HEALTH = DATA_DIR / "derived" / "financial_sector" / "sector_health_snapshot.json"
+LEGACY_OUT = DERIVED_FINAL_DIR / "strict_financial_health_snapshot_2025A__2026Q2.json"
 # Quarterly frames are deliberately consecutive: each one needs its own year-ago
 # frame for the same-basis year-on-year comparison (2026Q3 vs 2025Q3, 2026Q2 vs
 # 2025Q2).  A stock simply skips the frames it never filed.

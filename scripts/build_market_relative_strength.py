@@ -12,9 +12,10 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from app.market_relative_strength import build_market_relative_strength
+from app.config import DERIVED_FINAL_DIR
 
-SOURCE = ROOT / "data" / "derived" / "datasets" / "final" / "stock_filter_qfq_daily.parquet"
-OUT = ROOT / "data" / "derived" / "datasets" / "final" / "market_relative_strength_current.json"
+SOURCE = DERIVED_FINAL_DIR / "stock_filter_qfq_daily.parquet"
+OUT = DERIVED_FINAL_DIR / "market_relative_strength_current.json"
 
 
 def main() -> None:

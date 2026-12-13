@@ -16,9 +16,10 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 from app.stock_filter_turnover_snapshot import build_turnover_snapshot, load_reports_bulk
+from app.config import DATA_DIR, DERIVED_FINAL_DIR
 
-FINAL = ROOT / 'data/derived/datasets/final'
-WAREHOUSE = ROOT / 'data/derived/financial_ts/by_quarter'
+FINAL = DERIVED_FINAL_DIR
+WAREHOUSE = DATA_DIR / 'derived' / 'financial_ts' / 'by_quarter'
 QFQ = FINAL / 'stock_filter_qfq_daily.parquet'
 RPS = FINAL / 'dataset_stock_rps_history.parquet'
 OUTPUT = FINAL / 'stock_filter_turnover_percentile_current.json'

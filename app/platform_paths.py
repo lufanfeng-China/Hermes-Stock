@@ -43,7 +43,9 @@ def resolve_platform_paths(
 
     default_install = Path("C:/new_tdx64") if is_windows else Path("/mnt/c/new_tdx64")
     tdx_install = _path_value(values, "HERMES_STOCK_TDX_INSTALL_DIR") or default_install
-    default_daily = tdx_install / "vipdoc" if is_windows else home_dir / "tdx_data"
+    # mootdx Reader.factory expects the Tongdaxin installation root and
+    # resolves vipdoc/<market>/lday beneath it on every platform.
+    default_daily = tdx_install if is_windows else home_dir / "tdx_data"
     tdx_daily = _path_value(values, "HERMES_STOCK_TDX_DAILY_DIR") or default_daily
     tdx_cw = (
         _path_value(values, "HERMES_STOCK_TDX_CW_DIR")

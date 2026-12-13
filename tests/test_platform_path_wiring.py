@@ -1,7 +1,11 @@
 from __future__ import annotations
 
+import ast
 import importlib
+import json
+import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -40,6 +44,21 @@ FORBIDDEN_APP_DATA_PATH = re.compile(
 )
 
 
+def _registered_script_paths() -> tuple[str, ...]:
+    source = (ROOT / "app/pipeline/commands.py").read_text(encoding="utf-8")
+    return tuple(
+        sorted(
+            {
+                f"scripts/{match.group(1)}"
+                for node in ast.walk(ast.parse(source))
+                if isinstance(node, ast.Constant) and isinstance(node.value, str)
+                for match in [re.search(r"scripts/([A-Za-z0-9_]+\.py)", node.value)]
+                if match is not None
+            }
+        )
+    )
+
+
 def test_in_scope_consumers_have_no_machine_specific_literals() -> None:
     failures: list[str] = []
     for relative in IN_SCOPE_PATH_CONSUMERS:
@@ -59,6 +78,51 @@ def test_application_data_paths_use_central_platform_exports() -> None:
                 failures.append(f"{path.relative_to(ROOT)}:{number}: {line.strip()}")
 
     assert failures == []
+
+
+def test_registered_update_scripts_use_central_data_paths() -> None:
+    failures: list[str] = []
+    for relative in _registered_script_paths():
+        path = ROOT / relative
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+            if FORBIDDEN_APP_DATA_PATH.search(line):
+                failures.append(f"{relative}:{number}: {line.strip()}")
+
+    assert failures == []
+
+
+def test_registered_script_defaults_follow_isolated_data_dir(tmp_path: Path) -> None:
+    module_names = [relative.removesuffix(".py").replace("/", ".") for relative in _registered_script_paths()]
+    script = f"""
+import importlib
+import json
+from pathlib import Path
+
+production = Path({str(ROOT / 'data')!r}).resolve()
+failures = []
+for module_name in {module_names!r}:
+    module = importlib.import_module(module_name)
+    for name, value in vars(module).items():
+        if not isinstance(value, Path):
+            continue
+        resolved = value.resolve()
+        if resolved == production or resolved.is_relative_to(production):
+            failures.append(f"{{module_name}}.{{name}}={{value}}")
+print(json.dumps(failures, ensure_ascii=False))
+"""
+    env = dict(os.environ)
+    env["HERMES_STOCK_DATA_DIR"] = str(tmp_path)
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=ROOT,
+        env=env,
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+
+    assert json.loads(result.stdout.splitlines()[-1]) == []
 
 
 def test_application_modules_reuse_central_path_exports() -> None:

@@ -1,5 +1,6 @@
 """数据更新：慢任务超时放宽 + 计划页与命令表严格同序。"""
 from pathlib import Path
+import sys
 
 import pytest
 
@@ -10,12 +11,18 @@ def test_long_builders_get_a_hour_and_everything_else_keeps_thirty_minutes():
     from app.pipeline.runner import DEFAULT_TASK_TIMEOUT, LONG_TASK_TIMEOUTS, _task_timeout
 
     assert DEFAULT_TASK_TIMEOUT == 1800
-    # 温度构建实测 17-25 分钟，30 分钟余量不足
-    assert _task_timeout("build_concept_temperature") == 3600
+    # Windows 串行概念温度冷缓存实测超过一小时。
+    assert _task_timeout("build_concept_temperature") == 7200
     assert _task_timeout("build_industry_temperature") == 3600
     assert _task_timeout("refresh_rps_daily") == 1800
     assert _task_timeout("build_stock_filter_fundamental_history") == 7200
-    assert set(LONG_TASK_TIMEOUTS) == {"build_stock_filter_fundamental_history", "build_wyckoff_snapshot", "build_swing_snapshot", "build_swing_state_runs", "build_concept_temperature", "build_industry_temperature", "update_financial_sector_external"}
+    # Native Windows full rebuild exceeded the generic 30-minute limit during
+    # migration acceptance, so the all-industry valuation builder needs the
+    # same two-hour first-build allowance as other full-universe scanners.
+    assert _task_timeout("build_industry_relative_valuation_snapshot") == 7200
+    assert _task_timeout("build_good_stock_undervaluation_current") == 7200
+    assert _task_timeout("build_stock_filter_turnover_percentile_snapshot") == 7200
+    assert set(LONG_TASK_TIMEOUTS) == {"build_stock_filter_fundamental_history", "build_wyckoff_snapshot", "build_swing_snapshot", "build_swing_state_runs", "build_concept_temperature", "build_industry_temperature", "build_industry_relative_valuation_snapshot", "build_good_stock_undervaluation_current", "build_stock_filter_turnover_percentile_snapshot", "update_financial_sector_external"}
 
 
 def test_runner_uses_the_per_task_timeout_for_shared_process_runner():
@@ -37,9 +44,9 @@ def test_industry_temperature_is_registered_in_chain_and_retry_subset():
     chain = _data_update_commands(trading_day="2026-10-30")
     names = [name for name, _ in chain]
     assert "build_industry_temperature" in names
-    # 两个温度任务相邻且都排在尾段，威科夫慢任务是整条流水线最后一项。
+    # 两个温度任务相邻且都排在尾段；Windows 日更不再运行威科夫。
     assert names.index("build_industry_temperature") > names.index("build_concept_temperature")
-    assert names[-1] == "build_wyckoff_snapshot"
+    assert names[-1] == ("build_industry_temperature" if sys.platform == "win32" else "build_wyckoff_snapshot")
 
     command = dict(chain)["build_industry_temperature"]
     assert "--scope" in command and "industry" in command

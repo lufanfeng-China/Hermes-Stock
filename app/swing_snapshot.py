@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import tempfile
 
 from app.search.index import DEFAULT_TNF_FILES, is_a_share_eligible, parse_tnf_file
@@ -20,6 +21,12 @@ from app.wyckoff_snapshot import DEFAULT_EXPORT_DIR, DEFAULT_OUTPUT_DIR, DEFAULT
 
 SCHEMA_VERSION = 'swing-structure-v8'
 RULE_VERSION = 'swing-confirmed-5x5-pressure-line-ceiling-v8'
+_QFQ_WINDOWS_EXPORT_PATH = re.compile(
+    r'[A-Za-z]:[\\/](?:[^\\/\r\n:*?"<>|]+[\\/])+([A-Z]{2}#\d{6}\.txt)'
+)
+_QFQ_POSIX_EXPORT_PATH = re.compile(
+    r'(?<![\w/])/(?:[^\s/:]+/)+([A-Z]{2}#\d{6}\.txt)'
+)
 
 
 def _atomic_json(path: Path, value: dict) -> None:
@@ -43,6 +50,32 @@ def _digest(path: Path) -> str:
         for block in iter(lambda: stream.read(1024 * 1024), b''):
             h.update(block)
     return h.hexdigest()
+
+
+def _portable_reason(reason: str) -> str:
+    """Remove host-specific QFQ roots from persisted parse errors."""
+    reason = _QFQ_WINDOWS_EXPORT_PATH.sub(r'\1', reason)
+    return _QFQ_POSIX_EXPORT_PATH.sub(r'\1', reason)
+
+
+def _snapshots_equivalent(left: dict, right: dict) -> bool:
+    """Compare snapshots while ignoring legacy host roots in parse errors."""
+    left_meta = {key: value for key, value in left.items() if key != 'stocks'}
+    right_meta = {key: value for key, value in right.items() if key != 'stocks'}
+    if left_meta != right_meta:
+        return False
+    left_stocks, right_stocks = left.get('stocks', {}), right.get('stocks', {})
+    if left_stocks.keys() != right_stocks.keys():
+        return False
+    for key, left_record in left_stocks.items():
+        right_record = right_stocks[key]
+        if left_record == right_record:
+            continue
+        normalized_left = {**left_record, 'reason': _portable_reason(str(left_record.get('reason', '')))}
+        normalized_right = {**right_record, 'reason': _portable_reason(str(right_record.get('reason', '')))}
+        if normalized_left != normalized_right:
+            return False
+    return True
 
 
 def discover_universe() -> list[tuple[str, str, str]]:
@@ -130,7 +163,7 @@ def build_snapshot(export_dir: Path = DEFAULT_EXPORT_DIR, output_dir: Path = DEF
                 status[record['status']] += 1
             except (ValueError, FileNotFoundError, KeyError, IndexError, TypeError) as exc:
                 record = {**record, 'status': 'parse_error', 'state': None,
-                          'reason': f'{type(exc).__name__}: {exc}'[:240]}
+                          'reason': _portable_reason(f'{type(exc).__name__}: {exc}')[:240]}
                 status['parse_error'] += 1
             results[key] = record
             if index % 500 == 0:
@@ -150,7 +183,9 @@ def build_snapshot(export_dir: Path = DEFAULT_EXPORT_DIR, output_dir: Path = DEF
         if historical.exists():
             old_history = json.loads(historical.read_text(encoding='utf-8'))
             if old_history != payload:
-                raise FileExistsError(f'immutable swing snapshot differs: {historical}')
+                if not _snapshots_equivalent(old_history, payload):
+                    raise FileExistsError(f'immutable swing snapshot differs: {historical}')
+                payload = old_history
         else:
             _atomic_json(historical, payload)
         _atomic_json(current, payload)

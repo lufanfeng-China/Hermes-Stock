@@ -14,10 +14,11 @@ if str(ROOT) not in sys.path:
 
 from app.search.index import load_security_rows
 from app.tdx.qfq_kline import load_tdx_qfq_daily
+from app.config import DATA_DIR, DERIVED_FINAL_DIR
 
-OUT = ROOT / "data" / "derived" / "datasets" / "final" / "stock_filter_qfq_daily.parquet"
-META = ROOT / "data" / "derived" / "datasets" / "final" / "stock_filter_qfq_daily.meta.json"
-FLOAT_FILE = ROOT / "data" / "derived" / "financial_ts" / "by_quarter" / "2026Q2.parquet"
+OUT = DERIVED_FINAL_DIR / "stock_filter_qfq_daily.parquet"
+META = DERIVED_FINAL_DIR / "stock_filter_qfq_daily.meta.json"
+FLOAT_FILE = DATA_DIR / "derived" / "financial_ts" / "by_quarter" / "2026Q2.parquet"
 
 
 def _market(symbol: str) -> str:

@@ -1,7 +1,11 @@
+import json
 import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any, cast
 from unittest import mock
 
 
@@ -63,6 +67,33 @@ class StockScoreDataUpdateStatusContractTests(unittest.TestCase):
         self.assertIn('member_valuation_row_count', handler)
         self.assertIn('member_valuation_industry_count', handler)
         self.assertIn('complete_member_valuation_industry_count', handler)
+
+    def test_data_update_status_exposes_logical_data_paths_only(self) -> None:
+        import app.handler as handler
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            data_dir = Path(tmpdir) / 'private-windows-root' / 'data'
+            final = data_dir / 'derived' / 'datasets' / 'final'
+            final.mkdir(parents=True)
+            (final / 'financial_snapshot_2026Q3.json').write_text(
+                json.dumps({'report_date': '2026Q3'}), encoding='utf-8')
+            (final / 'dataset_industry_valuation_current.json').write_text('[]', encoding='utf-8')
+            (final / 'dataset_industry_metric_peers_current.json').write_text(
+                json.dumps({'partitions': {}, 'stock_to_industry': {}}), encoding='utf-8')
+
+            with (
+                mock.patch.object(handler, 'DATA_DIR', data_dir),
+                mock.patch.object(handler, 'DERIVED_FINAL_DIR', final),
+            ):
+                status = cast(dict[str, Any], handler.load_data_update_status())
+
+        self.assertEqual('data/derived/datasets/final/financial_snapshot_2026Q3.json',
+                         status['financial_snapshot']['path'])
+        self.assertEqual('data/derived/datasets/final/dataset_industry_valuation_current.json',
+                         status['industry_valuation']['path'])
+        self.assertEqual('data/derived/datasets/final/dataset_industry_metric_peers_current.json',
+                         status['industry_metric_snapshot']['path'])
+        self.assertNotIn(tmpdir, json.dumps(status))
 
     def test_data_update_failure_message_does_not_embed_full_stdout_progress_log(self) -> None:
         from app.pipeline import runner as pipeline_runner
@@ -143,27 +174,26 @@ class StockScoreDataUpdateStatusContractTests(unittest.TestCase):
 
         # The retry subset is replayed only for failed publications; every entry
         # in it is independently retryable and must not re-run downloads.
-        self.assertEqual(
-            [
-                "update_financial_sector_external",
-                "build_financial_sector_health_snapshot",
-                "build_strict_financial_health_snapshot",
-                "build_industry_metric_snapshot",
-                "build_industry_relative_valuation_snapshot",
-                "build_good_stock_financial_snapshot",
-                "build_good_stock_undervaluation_current",
-                "build_stock_filter_pe_percentile_snapshot",
-                "build_stock_filter_turnover_percentile_snapshot",
-                "build_stock_filter_fundamental_history",
-                "build_swing_snapshot",
-                "build_swing_state_runs",
-                "build_concept_temperature",
-                "build_industry_temperature",
-                "build_wyckoff_snapshot",
-                "build_all_a_equal_weight_index",
-            ],
-            [name for name, _ in commands],
-        )
+        expected = [
+            "update_financial_sector_external",
+            "build_financial_sector_health_snapshot",
+            "build_strict_financial_health_snapshot",
+            "build_industry_metric_snapshot",
+            "build_industry_relative_valuation_snapshot",
+            "build_good_stock_financial_snapshot",
+            "build_good_stock_undervaluation_current",
+            "build_stock_filter_pe_percentile_snapshot",
+            "build_stock_filter_turnover_percentile_snapshot",
+            "build_stock_filter_fundamental_history",
+            "build_swing_snapshot",
+            "build_swing_state_runs",
+            "build_concept_temperature",
+            "build_industry_temperature",
+        ]
+        if sys.platform != "win32":
+            expected.append("build_wyckoff_snapshot")
+        expected.append("build_all_a_equal_weight_index")
+        self.assertEqual(expected, [name for name, _ in commands])
         valuation_command = dict(commands)["build_industry_relative_valuation_snapshot"]
         self.assertIn("--reuse-existing-complete", valuation_command)
         self.assertEqual(
