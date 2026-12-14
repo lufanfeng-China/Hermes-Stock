@@ -14,10 +14,15 @@ from mootdx.financial.financial import FinancialReader
 from mootdx.quotes import Quotes
 
 # ========== 配置 ==========
-TDX_DIR = "/mnt/c/new_tdx64"
-PROJECT_DIR = Path("/home/lufanfeng/Project-Hermes-Stock")
+if os.name == "nt":
+    TDX_DIR = r"C:\new_tdx64"
+    PROJECT_DIR = Path(__file__).resolve().parents[1]
+    DESKTOP_DIR = Path.home() / "Desktop" / "output"
+else:
+    TDX_DIR = "/mnt/c/new_tdx64"
+    PROJECT_DIR = Path("/home/lufanfeng/Project-Hermes-Stock")
+    DESKTOP_DIR = Path("/mnt/c/Users/Sky.Lu/Desktop/output")
 SNAPSHOT_DIR = PROJECT_DIR / "data/derived/financial_ts/forecast_snapshots"
-DESKTOP_DIR = Path("/mnt/c/Users/Sky.Lu/Desktop/output")
 OUTPUT_FILE = DESKTOP_DIR / "业绩预告_新增.txt"
 
 # TDX 财务数据字段
@@ -290,6 +295,8 @@ def main():
         print(f"\n{'='*60}")
         print(output_text)
     else:
+        DESKTOP_DIR.mkdir(parents=True, exist_ok=True)
+        OUTPUT_FILE.write_text("今日无新增业绩预告\n", encoding="utf-8")
         print("  ✅ 无新增预告")
 
     print(f"\n完成。下次运行将对比今日快照。")
